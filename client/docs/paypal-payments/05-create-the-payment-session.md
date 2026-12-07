@@ -38,11 +38,33 @@ const paymentSessionOptions = {
 
 | Option             | Required | Description                                               |
 | ------------------ | -------- | --------------------------------------------------------- |
-| `onApprove(data)`  | No       | Async callback called when the buyer approves the payment |
+| `onApprove(data)`  | Yes\*    | Async callback called when the buyer approves the payment |
 | `onCancel(data)`   | No       | Called when the buyer cancels                             |
 | `onError(error)`   | No       | Called when an error occurs                               |
 | `orderId`          | No       | An order you already created, for eager order creation    |
+| `commit`           | No       | Defaults to `true`; `false` shows Continue (see below)    |
 | `testBuyerCountry` | No       | Country override for testing in sandbox                   |
+
+\* `onApprove` is required for every presentation mode except `redirect`.
+
+### The `commit` option
+
+`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site. It doesn't apply to subscriptions.
+
+- `commit: true`: the PayPal Checkout flow shows a **Pay Now** button. The final amount doesn't change after the buyer returns from PayPal, so `onApprove` is where you capture the order.
+- `commit: false`: the PayPal Checkout flow shows a **Continue** button. The final amount might change after the buyer returns, due to shipping, taxes, or other fees. Store the `orderId` from `onApprove`, show the buyer the final amount on a review page, and capture the order when they confirm.
+
+```js
+const paymentSessionOptions = {
+  commit: false,
+  async onApprove({ orderId }) {
+    // keep the approved order; capture it when the buyer clicks "Submit Order"
+    approvedOrderId = orderId;
+  },
+};
+```
+
+The saved payment methods sample uses `commit: false` this way: `onApprove` stores `data.orderId`, and the submit button captures it.
 
 ### Create a session for each eligible method
 
@@ -99,11 +121,13 @@ const paymentSessionOptions = {
 
 | Option             | Required | Description                                                       |
 | ------------------ | -------- | ----------------------------------------------------------------- |
-| `onApprove(data)`  | No       | Called when the buyer approves saving the payment method          |
+| `onApprove(data)`  | Yes\*    | Called when the buyer approves saving the payment method          |
 | `onCancel(data)`   | No       | Called when the buyer cancels                                     |
 | `onError(error)`   | No       | Called when an error occurs                                       |
 | `vaultSetupToken`  | No       | A vault setup token you already created, for eager token creation |
 | `testBuyerCountry` | No       | Country override for testing in sandbox                           |
+
+\* `onApprove` is required for every presentation mode except `redirect`.
 
 ### Create the session
 
