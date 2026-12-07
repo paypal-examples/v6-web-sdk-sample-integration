@@ -36,34 +36,89 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option            | Required | Description                                               |
-| ----------------- | -------- | --------------------------------------------------------- |
-| `onApprove(data)` | Yes\*    | Async callback called when the buyer approves the payment |
-| `onCancel(data)`  | No       | Called when the buyer cancels                             |
-| `onError(error)`  | No       | Called when an error occurs                               |
-| `orderId`         | No       | An order you already created, for eager order creation    |
-| `commit`          | No       | Defaults to `true`; `false` shows Continue (see below)    |
+| Option                          | Required | Description                                                                 |
+| ------------------------------- | -------- | --------------------------------------------------------------------------- |
+| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment                   |
+| `onCancel(data)`                | No       | Called when the buyer cancels                                               |
+| `onError(error)`                | No       | Called when an error occurs                                                 |
+| `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below) |
+| `onShippingOptionsChange(data)` | No       | Called when the buyer selects a different shipping option (see below)       |
+| `orderId`                       | No       | An order you already created, for eager order creation                      |
+| `commit`                        | No       | Defaults to `true`; `false` shows Continue (see below)                      |
 
 \* `onApprove` is required for every presentation mode except `redirect`.
 
 ### The `commit` option
 
-`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site. It doesn't apply to subscriptions.
+`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site.
 
 - `commit: true`: the PayPal Checkout flow shows a **Pay Now** button. The final amount doesn't change after the buyer returns from PayPal, so `onApprove` is where you capture the order.
-- `commit: false`: the PayPal Checkout flow shows a **Continue** button. The final amount might change after the buyer returns, due to shipping, taxes, or other fees. Store the `orderId` from `onApprove`, show the buyer the final amount on a review page, and capture the order when they confirm.
+- `commit: false`: the PayPal Checkout flow shows a **Continue** button. The final amount might change after the buyer returns, due to shipping, taxes, or other fees. Store the `orderId` from `onApprove`, show the buyer the final amount on your own review page, and capture the order when they confirm.
+
+### Shipping callbacks
+
+Pass `onShippingAddressChange` and `onShippingOptionsChange` to react to the buyer's shipping choices while the PayPal Checkout is open. A typical merchant uses them to:
+
+1. Validate the selection, such as rejecting a country you don't ship to.
+2. Recalculate shipping, tax, and the order total.
+3. Update the order with the [Orders API patch endpoint](https://developer.paypal.com/docs/api/orders/v2/#orders_patch) so the amount the buyer sees matches what you'll capture.
 
 ```js
 const paymentSessionOptions = {
-  commit: false,
-  async onApprove({ orderId }) {
-    // keep the approved order; capture it when the buyer clicks "Submit Order"
-    approvedOrderId = orderId;
+  async onShippingAddressChange({ orderId, shippingAddress, errors }) {
+    // throwing rejects the address and shows the message to the buyer
+    if (shippingAddress.countryCode !== "US") {
+      throw new Error(errors.COUNTRY_ERROR);
+    }
+
+    // merchant defined function for calling their own server
+    await updateOrderForShippingAddress({ orderId, shippingAddress });
+  },
+  async onShippingOptionsChange({ orderId, selectedShippingOption, errors }) {
+    if (selectedShippingOption.id === "SHIP_UNV") {
+      throw new Error(errors.METHOD_UNAVAILABLE);
+    }
+
+    // merchant defined function for calling their own server
+    await updateOrderForShippingOptions({ orderId, selectedShippingOption });
   },
 };
 ```
 
-The saved payment methods sample uses `commit: false` this way: `onApprove` stores `data.orderId`, and the submit button captures it.
+#### `onShippingAddressChange(data)`
+
+| Field                         | Type     | Description                                    |
+| ----------------------------- | -------- | ---------------------------------------------- |
+| `orderId`                     | `string` | The order being checked out                    |
+| `shippingAddress.countryCode` | `string` | Country code of the selected address           |
+| `shippingAddress.city`        | `string` | City (optional)                                |
+| `shippingAddress.state`       | `string` | State or province (optional)                   |
+| `shippingAddress.postalCode`  | `string` | Postal code (optional)                         |
+| `errors`                      | `object` | Error messages to throw, keyed by code (below) |
+
+| Error code      | Throw it when                                 |
+| --------------- | --------------------------------------------- |
+| `ADDRESS_ERROR` | The address is invalid or can't be shipped to |
+| `COUNTRY_ERROR` | You don't ship to the selected country        |
+| `STATE_ERROR`   | You don't ship to the selected state          |
+| `ZIP_ERROR`     | You don't ship to the selected postal code    |
+
+#### `onShippingOptionsChange(data)`
+
+| Field                             | Type      | Description                                    |
+| --------------------------------- | --------- | ---------------------------------------------- |
+| `orderId`                         | `string`  | The order being checked out                    |
+| `selectedShippingOption.id`       | `string`  | ID of the option the buyer selected            |
+| `selectedShippingOption.label`    | `string`  | Display label                                  |
+| `selectedShippingOption.type`     | `string`  | Option type, such as `SHIPPING` or `PICKUP`    |
+| `selectedShippingOption.selected` | `boolean` | Whether the option is selected                 |
+| `selectedShippingOption.amount`   | `object`  | `{ currencyCode, value }` cost of the option   |
+| `errors`                          | `object`  | Error messages to throw, keyed by code (below) |
+
+| Error code           | Throw it when                                |
+| -------------------- | -------------------------------------------- |
+| `METHOD_UNAVAILABLE` | The selected shipping method isn't available |
+| `STORE_UNAVAILABLE`  | The selected pickup store isn't available    |
 
 ### Create a session for each eligible method
 
