@@ -36,14 +36,13 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option             | Required | Description                                               |
-| ------------------ | -------- | --------------------------------------------------------- |
-| `onApprove(data)`  | Yes\*    | Async callback called when the buyer approves the payment |
-| `onCancel(data)`   | No       | Called when the buyer cancels                             |
-| `onError(error)`   | No       | Called when an error occurs                               |
-| `orderId`          | No       | An order you already created, for eager order creation    |
-| `commit`           | No       | Defaults to `true`; `false` shows Continue (see below)    |
-| `testBuyerCountry` | No       | Country override for testing in sandbox                   |
+| Option            | Required | Description                                               |
+| ----------------- | -------- | --------------------------------------------------------- |
+| `onApprove(data)` | Yes\*    | Async callback called when the buyer approves the payment |
+| `onCancel(data)`  | No       | Called when the buyer cancels                             |
+| `onError(error)`  | No       | Called when an error occurs                               |
+| `orderId`         | No       | An order you already created, for eager order creation    |
+| `commit`          | No       | Defaults to `true`; `false` shows Continue (see below)    |
 
 \* `onApprove` is required for every presentation mode except `redirect`.
 
@@ -119,13 +118,12 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option             | Required | Description                                                       |
-| ------------------ | -------- | ----------------------------------------------------------------- |
-| `onApprove(data)`  | Yes\*    | Called when the buyer approves saving the payment method          |
-| `onCancel(data)`   | No       | Called when the buyer cancels                                     |
-| `onError(error)`   | No       | Called when an error occurs                                       |
-| `vaultSetupToken`  | No       | A vault setup token you already created, for eager token creation |
-| `testBuyerCountry` | No       | Country override for testing in sandbox                           |
+| Option            | Required | Description                                                       |
+| ----------------- | -------- | ----------------------------------------------------------------- |
+| `onApprove(data)` | Yes\*    | Called when the buyer approves saving the payment method          |
+| `onCancel(data)`  | No       | Called when the buyer cancels                                     |
+| `onError(error)`  | No       | Called when an error occurs                                       |
+| `vaultSetupToken` | No       | A vault setup token you already created, for eager token creation |
 
 \* `onApprove` is required for every presentation mode except `redirect`.
 
