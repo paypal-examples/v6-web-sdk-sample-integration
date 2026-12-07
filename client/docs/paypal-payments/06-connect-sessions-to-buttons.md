@@ -15,6 +15,15 @@ await session.start(presentationModeOptions, paymentSessionPromise);
 
 Invoke the function that creates the order or token **without `await`**, and pass the promise to `start()`. Awaiting it first can cause transient activation issues, because the browser needs `start()` to run directly from the click.
 
+### Order creation strategies
+
+There are two order creation strategies: eager and lazy.
+
+- **Eager order creation**: you create the order (or vault setup token) before the buyer clicks, and pass `orderId` (or `vaultSetupToken`) in the session options (Step 5).
+- **Lazy order creation**: your server creates the order (or vault setup token) when the buyer clicks. `paymentSessionPromise` supports this strategy: the checkout opens while the promise is still pending, and the SDK waits for it to resolve before continuing.
+
+The examples below use lazy order creation.
+
 ## One-time payment
 
 ```js
@@ -110,15 +119,15 @@ async function createVaultSetupToken() {
 
 ## Presentation modes
 
-| `presentationMode`  | Extra options                                               |
-| ------------------- | ----------------------------------------------------------- |
-| `"auto"` (default)  | `fullPageOverlay: { enabled }`                              |
-| `"popup"`           | `fullPageOverlay: { enabled }`                              |
-| `"modal"`           | none                                                        |
-| `"payment-handler"` | none                                                        |
-| `"redirect"`        | `fullPageOverlay: { enabled }`, `autoRedirect: { enabled }` |
+| `presentationMode`  | Description                                                                                       | Extra options                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `"auto"` (default)  | SDK chooses the presentation mode                                                                 | `fullPageOverlay: { enabled }`                              |
+| `"popup"`           | Launch the traditional popup experience                                                           | `fullPageOverlay: { enabled }`                              |
+| `"modal"`           | Create an iframe on the page that acts as a modal to checkout                                     | none                                                        |
+| `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                                                        |
+| `"redirect"`        | Use the redirect URLs provided to the Orders API for a full page redirect                         | `fullPageOverlay: { enabled }`, `autoRedirect: { enabled }` |
 
-`"auto"` picks a presentation mode for you. To try several modes in order, catch the error from `start()` and check `error.isRecoverable` before trying the next one:
+To try several modes in order, catch the error from `start()` and check `error.isRecoverable` before trying the next one:
 
 ```js
 for (const presentationMode of ["payment-handler", "popup", "modal"]) {
