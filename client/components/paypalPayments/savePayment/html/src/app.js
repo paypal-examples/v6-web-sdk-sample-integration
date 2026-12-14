@@ -1,6 +1,6 @@
 async function onPayPalWebSdkLoaded() {
   try {
-    const clientToken = await getBrowserSafeClientToken();
+    const clientToken = await getBrowserSafeClientTokenRequest();
     const sdkInstance = await window.paypal.createInstance({
       clientToken,
       components: ["paypal-payments"],
@@ -21,13 +21,22 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  async createVaultSetupToken() {
+    const createVaultSetupTokenData = await createVaultSetupTokenRequest();
+    renderAlert({
+      type: "info",
+      message: `Vault Setup Token successfully created: ${createVaultSetupTokenData.id}`,
+    });
+    console.log("Create vault setup token result", createVaultSetupTokenData);
+    return { vaultSetupToken: createVaultSetupTokenData.id };
+  },
   async onApprove(data) {
     console.log("onApprove", data);
     renderAlert({
       type: "success",
       message: `Vault Setup Token successfully approved! ${JSON.stringify(data)}`,
     });
-    const createPaymentTokenResponse = await createPaymentToken(
+    const createPaymentTokenResponse = await createPaymentTokenRequest(
       data.vaultSetupToken,
     );
     console.log("Create payment token response: ", createPaymentTokenResponse);
@@ -60,20 +69,14 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createVaultSetupToken()
-      // do not await this async function since it can cause transient activation issues
-      const createVaultSetupTokenPromise = createVaultSetupToken();
-      await paypalPaymentSession.start(
-        { presentationMode: "auto" },
-        createVaultSetupTokenPromise,
-      );
+      await paypalPaymentSession.start();
     } catch (error) {
       console.error(error);
     }
   });
 }
 
-async function getBrowserSafeClientToken() {
+async function getBrowserSafeClientTokenRequest() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-token", {
     method: "GET",
     headers: {
@@ -88,7 +91,7 @@ async function getBrowserSafeClientToken() {
   return accessToken;
 }
 
-async function createVaultSetupToken() {
+async function createVaultSetupTokenRequest() {
   const response = await fetch(
     "/paypal-api/vault/create-setup-token-for-paypal-save-payment",
     {
@@ -101,16 +104,11 @@ async function createVaultSetupToken() {
   if (!response.ok) {
     throw new Error("Failed to create vault setup token");
   }
-  const { id } = await response.json();
-  renderAlert({
-    type: "info",
-    message: `Vault Setup Token successfully created: ${id}`,
-  });
 
-  return { vaultSetupToken: id };
+  return response.json();
 }
 
-async function createPaymentToken(vaultSetupToken) {
+async function createPaymentTokenRequest(vaultSetupToken) {
   const response = await fetch("/paypal-api/vault/payment-token/create", {
     method: "POST",
     headers: {

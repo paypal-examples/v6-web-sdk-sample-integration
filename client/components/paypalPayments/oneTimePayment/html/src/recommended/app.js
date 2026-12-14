@@ -17,7 +17,7 @@
  */
 async function onPayPalWebSdkLoaded() {
   try {
-    const clientId = await getBrowserSafeClientId();
+    const clientId = await getBrowserSafeClientIdRequest();
     const sdkInstance = await window.paypal.createInstance({
       clientId,
       components: ["paypal-payments"],
@@ -56,16 +56,26 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  async createOrder(data) {
+    console.log("createOrder", data);
+    const createOrderData = await createOrderRequest();
+    renderAlert({
+      type: "info",
+      message: `Order successfully created: ${createOrderData.id}`,
+    });
+    console.log("Create order result", createOrderData);
+    return { orderId: createOrderData.id };
+  },
   async onApprove(data) {
     console.log("onApprove", data);
-    const orderData = await captureOrder({
+    const captureOrderData = await captureOrderRequest({
       orderId: data.orderId,
     });
     renderAlert({
       type: "success",
       message: `Order successfully captured! ${JSON.stringify(data)}`,
     });
-    console.log("Capture result", orderData);
+    console.log("Capture order result", captureOrderData);
   },
   onCancel(data) {
     renderAlert({
@@ -83,7 +93,7 @@ const paymentSessionOptions = {
   },
 };
 
-async function configurePayPalButton(sdkInstance) {
+function configurePayPalButton(sdkInstance) {
   const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
     paymentSessionOptions,
   );
@@ -93,13 +103,7 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paypalPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -110,7 +114,7 @@ async function configurePayPalButton(sdkInstance) {
   });
 }
 
-async function configurePayLaterButton(
+function configurePayLaterButton(
   sdkInstance,
   paylaterPaymentMethodDetails,
 ) {
@@ -126,13 +130,7 @@ async function configurePayLaterButton(
 
   paylaterButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paylaterPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paylaterPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -143,7 +141,7 @@ async function configurePayLaterButton(
   });
 }
 
-async function configurePayPalCreditButton(
+function configurePayPalCreditButton(
   sdkInstance,
   paypalCreditPaymentMethodDetails,
 ) {
@@ -158,13 +156,7 @@ async function configurePayPalCreditButton(
 
   paypalCreditButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paypalCreditPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalCreditPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -175,7 +167,7 @@ async function configurePayPalCreditButton(
   });
 }
 
-async function getBrowserSafeClientId() {
+async function getBrowserSafeClientIdRequest() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
     method: "GET",
     headers: {
@@ -190,7 +182,7 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
-async function createOrder() {
+async function createOrderRequest() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-one-time-payment",
     {
@@ -208,15 +200,10 @@ async function createOrder() {
     );
   }
 
-  renderAlert({
-    type: "info",
-    message: `Order successfully created: ${data.id}`,
-  });
-
-  return { orderId: data.id };
+  return data;
 }
 
-async function captureOrder({ orderId }) {
+async function captureOrderRequest({ orderId }) {
   const response = await fetch(
     `/paypal-api/checkout/orders/${orderId}/capture`,
     {

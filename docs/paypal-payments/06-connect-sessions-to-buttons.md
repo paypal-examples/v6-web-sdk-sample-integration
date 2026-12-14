@@ -5,42 +5,46 @@ The last step is to start the session when the buyer clicks the button. Add a `c
 ## `start()`
 
 ```js
-await session.start(presentationModeOptions, paymentSessionPromise);
+await session.start(presentationModeOptions);
 ```
 
-| Argument                  | Description                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `presentationModeOptions` | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }`                                                                          |
-| `paymentSessionPromise`   | A promise that resolves to `{ orderId }` for a one-time payment or `{ vaultSetupToken }` for a save payment. Your server creates the order or vault setup token |
+| Argument                  | Description                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `presentationModeOptions` | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }` |
 
-Invoke the function that creates the order or token **without `await`**, and pass the promise to `start()`. Awaiting it first can cause transient activation issues, because the browser needs `start()` to run directly from the click.
+Call `start()` directly from the click handler, with no `await` before it. The browser needs `start()` to run directly from the click, and the SDK calls your `createOrder` or `createVaultSetupToken` callback (Step 5) from inside `start()`.
 
 ### Order creation strategies
 
 There are two order creation strategies: eager and lazy.
 
 - **Eager order creation**: you create the order (or vault setup token) before the buyer clicks, and pass `orderId` (or `vaultSetupToken`) in the session options (Step 5).
-- **Lazy order creation**: your server creates the order (or vault setup token) when the buyer clicks. `paymentSessionPromise` supports this strategy: the checkout opens while the promise is still pending, and the SDK waits for it to resolve before continuing.
+- **Lazy order creation**: your server creates the order (or vault setup token) when the buyer clicks. Define the `createOrder` callback (or `createVaultSetupToken` for a save payment) in the session options (Step 5). The checkout opens while your callback is still pending, and the SDK waits for it to resolve before continuing.
 
 The examples below use lazy order creation.
 
 ## One-time payment
 
+Define `createOrder` in the session options (Step 5). The SDK calls it when you call `start()`:
+
 ```js
+const paymentSessionOptions = {
+  async createOrder() {
+    const { id } = await createOrderRequest(); // your server creates the order
+    return { orderId: id };
+  },
+  async onApprove({ orderId }) {
+    await captureOrderRequest({ orderId });
+  },
+};
+
 const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
   paymentSessionOptions,
 );
 
-const paypalButton = document.querySelector("#paypal-button");
-
-paypalButton.addEventListener("click", async () => {
+document.querySelector("#paypal-button").addEventListener("click", async () => {
   try {
-    // do not await: pass the promise to start()
-    const createOrderPromise = createOrder(); // resolves to { orderId }
-    await paypalPaymentSession.start(
-      { presentationMode: "auto" },
-      createOrderPromise,
-    );
+    await paypalPaymentSession.start();
   } catch (error) {
     console.error(error);
   }
@@ -48,7 +52,7 @@ paypalButton.addEventListener("click", async () => {
 ```
 
 ```js
-async function createOrder() {
+async function createOrderRequest() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-one-time-payment",
     { method: "POST", headers: { "Content-Type": "application/json" } },
@@ -57,35 +61,27 @@ async function createOrder() {
   if (!response.ok) {
     throw new Error(`Order creation failed ${JSON.stringify(data)}`);
   }
-  return { orderId: data.id };
+  return data;
 }
 ```
 
-Do the same for Pay Later and PayPal Credit, using their own session and button:
-
-```js
-const paylaterPaymentSession = sdkInstance.createPayLaterOneTimePaymentSession(
-  paymentSessionOptions,
-);
-
-document
-  .querySelector("#paylater-button")
-  .addEventListener("click", async () => {
-    try {
-      const createOrderPromise = createOrder();
-      await paylaterPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
-    } catch (error) {
-      console.error(error);
-    }
-  });
-```
+Pay Later and PayPal Credit work the same way: pass the same `paymentSessionOptions` to `createPayLaterOneTimePaymentSession()` or `createPayPalCreditOneTimePaymentSession()`, and call `start()` from the click handler of their own button.
 
 ## Save payment
 
+Define `createVaultSetupToken` in the session options (Step 5). The SDK calls it when you call `start()`:
+
 ```js
+const paymentSessionOptions = {
+  async createVaultSetupTokenRequest() {
+    const { id } = await createVaultSetupTokenRequest(); // your server creates the token
+    return { vaultSetupToken: id };
+  },
+  async onApprove({ vaultSetupToken, fundingSource }) {
+    await createPaymentTokenRequest({ vaultSetupToken, fundingSource });
+  },
+};
+
 const paypalPaymentSession = sdkInstance.createPayPalSavePaymentSession(
   paymentSessionOptions,
 );
@@ -95,12 +91,7 @@ paypalButton.removeAttribute("hidden");
 
 paypalButton.addEventListener("click", async () => {
   try {
-    // do not await: pass the promise to start()
-    const createVaultSetupTokenPromise = createVaultSetupToken(); // resolves to { vaultSetupToken }
-    await paypalPaymentSession.start(
-      { presentationMode: "auto" },
-      createVaultSetupTokenPromise,
-    );
+    await paypalPaymentSession.start();
   } catch (error) {
     console.error(error);
   }
@@ -108,7 +99,7 @@ paypalButton.addEventListener("click", async () => {
 ```
 
 ```js
-async function createVaultSetupToken() {
+async function createVaultSetupTokenRequest() {
   const response = await fetch(
     "/paypal-api/vault/create-setup-token-for-paypal-save-payment",
     { method: "POST", headers: { "Content-Type": "application/json" } },
@@ -116,8 +107,7 @@ async function createVaultSetupToken() {
   if (!response.ok) {
     throw new Error("Failed to create vault setup token");
   }
-  const { id } = await response.json();
-  return { vaultSetupToken: id };
+  return response.json();
 }
 ```
 
@@ -136,7 +126,7 @@ To try several modes in order, catch the error from `start()` and check `error.i
 ```js
 for (const presentationMode of ["payment-handler", "popup", "modal"]) {
   try {
-    await paypalPaymentSession.start({ presentationMode }, createOrderPromise);
+    await paypalPaymentSession.start({ presentationMode });
     break; // start() resolved
   } catch (error) {
     if (error.isRecoverable) {
