@@ -71,11 +71,15 @@ const paylaterPaymentSession = sdkInstance.createPayLaterOneTimePaymentSession(
 document
   .querySelector("#paylater-button")
   .addEventListener("click", async () => {
-    const createOrderPromise = createOrder();
-    await paylaterPaymentSession.start(
-      { presentationMode: "auto" },
-      createOrderPromise,
-    );
+    try {
+      const createOrderPromise = createOrder();
+      await paylaterPaymentSession.start(
+        { presentationMode: "auto" },
+        createOrderPromise,
+      );
+    } catch (error) {
+      console.error(error);
+    }
   });
 ```
 
