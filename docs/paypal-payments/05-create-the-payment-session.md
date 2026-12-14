@@ -43,7 +43,7 @@ const paymentSessionOptions = {
 
 | Option                          | Required | Description                                                                 |
 | ------------------------------- | -------- | --------------------------------------------------------------------------- |
-| `createOrder(data)`             | No       | Async callback that creates the order on button click|
+| `createOrder(data)`             | No       | Async callback that creates the order on button click                       |
 | `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment                   |
 | `onCancel(data)`                | No       | Called when the buyer cancels                                               |
 | `onError(error)`                | No       | Called when an error occurs                                                 |
@@ -190,13 +190,13 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option            | Required | Description                                                       |
-| ----------------- | -------- | ----------------------------------------------------------------- |
+| Option                           | Required | Description                                                                         |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------- |
 | `createVaultSetupTokenRequest()` | No       | Async callback that creates the vault setup token and returns `{ vaultSetupToken }` |
-| `onApprove(data)` | Yes\*    | Called when the buyer approves saving the payment method          |
-| `onCancel(data)`  | No       | Called when the buyer cancels                                     |
-| `onError(error)`  | No       | Called when an error occurs                                       |
-| `vaultSetupToken` | No       | A vault setup token you already created, for eager token creation |
+| `onApprove(data)`                | Yes\*    | Called when the buyer approves saving the payment method                            |
+| `onCancel(data)`                 | No       | Called when the buyer cancels                                                       |
+| `onError(error)`                 | No       | Called when an error occurs                                                         |
+| `vaultSetupToken`                | No       | A vault setup token you already created, for eager token creation                   |
 
 `createVaultSetupToken` works like `createOrder` for a one-time payment: the SDK calls it from `start()` (Step 6) to create the token lazily. Use it instead of the `vaultSetupToken` option.
 
