@@ -114,10 +114,7 @@ function configurePayPalButton(sdkInstance) {
   });
 }
 
-function configurePayLaterButton(
-  sdkInstance,
-  paylaterPaymentMethodDetails,
-) {
+function configurePayLaterButton(sdkInstance, paylaterPaymentMethodDetails) {
   const paylaterPaymentSession =
     sdkInstance.createPayLaterOneTimePaymentSession(paymentSessionOptions);
 
