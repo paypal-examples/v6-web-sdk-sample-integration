@@ -59,7 +59,7 @@ const paymentSessionOptions = {
   },
 };
 
-async function configurePayPalButton(sdkInstance) {
+function configurePayPalButton(sdkInstance) {
   const paypalPaymentSession = sdkInstance.createPayPalSavePaymentSession(
     paymentSessionOptions,
   );
