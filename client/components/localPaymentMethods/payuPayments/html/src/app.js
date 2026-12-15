@@ -91,7 +91,7 @@ function configureButtonHandler(payuCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await payuCheckout.start({ presentationMode: "auto" });
+        await payuCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

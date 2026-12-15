@@ -56,7 +56,7 @@ async function configureVenmoButton(sdkInstance) {
 
   venmoButton.addEventListener("click", async () => {
     try {
-      await venmoPaymentSession.start({ presentationMode: "auto" });
+      await venmoPaymentSession.start();
     } catch (error) {
       console.error(error);
     }

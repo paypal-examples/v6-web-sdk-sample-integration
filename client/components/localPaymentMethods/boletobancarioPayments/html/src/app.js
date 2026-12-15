@@ -163,7 +163,7 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation and billing data
         // Call the function to get the promise
-        await boletobancarioCheckout.start({ presentationMode: "auto" });
+        await boletobancarioCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

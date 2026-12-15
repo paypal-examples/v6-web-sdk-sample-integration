@@ -49,7 +49,7 @@ const paymentSessionOptions = {
 
 paypalButton.addEventListener("click", async () => {
   // Start the payment session immediately; the SDK calls createOrder() for you
-  await paypalPaymentSession.start({ presentationMode: "auto" });
+  await paypalPaymentSession.start();
 });
 ```
 

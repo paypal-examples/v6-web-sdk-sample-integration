@@ -107,7 +107,7 @@ function configureButtonHandler(blikCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await blikCheckout.start({ presentationMode: "auto" });
+        await blikCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

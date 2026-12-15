@@ -109,7 +109,7 @@ function configureButtonHandler(speiCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await speiCheckout.start({ presentationMode: "auto" });
+        await speiCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

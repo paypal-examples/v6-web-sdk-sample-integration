@@ -93,7 +93,7 @@ function configureButtonHandler(estoniaBanksCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await estoniaBanksCheckout.start({ presentationMode: "auto" });
+        await estoniaBanksCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

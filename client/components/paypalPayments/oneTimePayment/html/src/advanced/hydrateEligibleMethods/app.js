@@ -101,7 +101,7 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      await paypalPaymentSession.start({ presentationMode: "auto" });
+      await paypalPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -128,7 +128,7 @@ async function configurePayLaterButton(
 
   paylaterButton.addEventListener("click", async () => {
     try {
-      await paylaterPaymentSession.start({ presentationMode: "auto" });
+      await paylaterPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -154,7 +154,7 @@ async function configurePayPalCreditButton(
 
   paypalCreditButton.addEventListener("click", async () => {
     try {
-      await paypalCreditPaymentSession.start({ presentationMode: "auto" });
+      await paypalCreditPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",

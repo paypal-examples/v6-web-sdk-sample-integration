@@ -68,7 +68,7 @@ function configureButtonHandler(apmCheckout) {
     try {
       const isValid = await apmCheckout.validate();
       if (isValid) {
-        await apmCheckout.start({ presentationMode: "auto" });
+        await apmCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

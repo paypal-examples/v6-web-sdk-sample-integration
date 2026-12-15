@@ -79,7 +79,7 @@ function configureButtonHandler(floaCheckout) {
       const isValid = await floaCheckout.validate();
 
       if (isValid) {
-        await floaCheckout.start({ presentationMode: "auto" });
+        await floaCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

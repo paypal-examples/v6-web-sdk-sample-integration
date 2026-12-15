@@ -112,7 +112,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and extra data
-        await checkout.start({ presentationMode: "auto" });
+        await checkout.start();
       } else {
         console.error("Validation failed");
         showMessage({

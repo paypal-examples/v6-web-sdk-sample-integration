@@ -207,7 +207,7 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation and phone data
-        await dragonpayCheckout.start({ presentationMode: "auto" });
+        await dragonpayCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

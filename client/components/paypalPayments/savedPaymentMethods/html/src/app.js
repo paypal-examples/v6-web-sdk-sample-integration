@@ -105,7 +105,7 @@ async function configurePayPalButton(sdkInstance) {
 
   savedPaymentMethodComponent.addEventListener("click", async () => {
     try {
-      await editSavedPaymentSession.start({ presentationMode: "auto" });
+      await editSavedPaymentSession.start();
     } catch (error) {
       console.error(error);
     }

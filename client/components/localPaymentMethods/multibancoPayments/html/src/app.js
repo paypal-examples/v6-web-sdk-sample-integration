@@ -92,7 +92,7 @@ function configureButtonHandler(multibancoCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await multibancoCheckout.start({ presentationMode: "auto" });
+        await multibancoCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

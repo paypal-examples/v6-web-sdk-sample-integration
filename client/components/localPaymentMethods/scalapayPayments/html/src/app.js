@@ -93,7 +93,7 @@ function configureButtonHandler(scalapayCheckout) {
       const isValid = await scalapayCheckout.validate();
 
       if (isValid) {
-        await scalapayCheckout.start({ presentationMode: "auto" });
+        await scalapayCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

@@ -112,7 +112,7 @@ function configureButtonHandler(mbwayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and phone data
-        await mbwayCheckout.start({ presentationMode: "auto" });
+        await mbwayCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

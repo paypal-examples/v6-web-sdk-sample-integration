@@ -98,7 +98,7 @@ function configureButtonHandler(bancontactCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await bancontactCheckout.start({ presentationMode: "auto" });
+        await bancontactCheckout.start();
       } else {
         renderAlert({
           type: "danger",

@@ -99,7 +99,7 @@ function configureButtonHandler(pixInternationalCheckout) {
       const isValid = await pixInternationalCheckout.validate();
 
       if (isValid) {
-        await pixInternationalCheckout.start({ presentationMode: "auto" });
+        await pixInternationalCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

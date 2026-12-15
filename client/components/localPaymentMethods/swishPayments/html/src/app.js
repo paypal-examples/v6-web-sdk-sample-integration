@@ -91,7 +91,7 @@ function configureButtonHandler(swishCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await swishCheckout.start({ presentationMode: "auto" });
+        await swishCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

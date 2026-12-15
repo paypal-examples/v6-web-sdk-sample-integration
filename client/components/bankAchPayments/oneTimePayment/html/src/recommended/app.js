@@ -57,7 +57,7 @@ async function configureBankAchButton(sdkInstance) {
 
   bankAchButton.addEventListener("click", async () => {
     try {
-      await bankAchPaymentSession.start({ presentationMode: "auto" });
+      await bankAchPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",

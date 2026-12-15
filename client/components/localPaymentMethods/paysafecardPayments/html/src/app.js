@@ -92,7 +92,7 @@ function configureButtonHandler(paysafecardCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await paysafecardCheckout.start({ presentationMode: "auto" });
+        await paysafecardCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

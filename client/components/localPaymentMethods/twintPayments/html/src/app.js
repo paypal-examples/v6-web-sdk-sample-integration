@@ -91,7 +91,7 @@ function configureButtonHandler(twintCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await twintCheckout.start({ presentationMode: "auto" });
+        await twintCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

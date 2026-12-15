@@ -94,7 +94,7 @@ function configureButtonHandler(sepaCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await sepaCheckout.start({ presentationMode: "auto" });
+        await sepaCheckout.start();
       } else {
         renderAlert({
           type: "danger",

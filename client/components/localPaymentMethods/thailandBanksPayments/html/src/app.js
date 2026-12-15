@@ -94,7 +94,7 @@ function configureButtonHandler(thailandBanksCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await thailandBanksCheckout.start({ presentationMode: "auto" });
+        await thailandBanksCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

@@ -78,7 +78,7 @@ function configureButtonHandler(blikpaylaterCheckout) {
       const isValid = await blikpaylaterCheckout.validate();
 
       if (isValid) {
-        await blikpaylaterCheckout.start({ presentationMode: "auto" });
+        await blikpaylaterCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

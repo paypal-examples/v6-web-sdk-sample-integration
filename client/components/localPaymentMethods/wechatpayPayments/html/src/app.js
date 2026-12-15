@@ -91,7 +91,7 @@ function configureButtonHandler(wechatpayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await wechatpayCheckout.start({ presentationMode: "auto" });
+        await wechatpayCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

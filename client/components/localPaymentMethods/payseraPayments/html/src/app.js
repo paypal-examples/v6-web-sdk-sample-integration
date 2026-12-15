@@ -182,7 +182,7 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation
-        await payseraCheckout.start({ presentationMode: "auto" });
+        await payseraCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

@@ -78,7 +78,7 @@ function configurePayPalButton({
 
   paypalButton?.addEventListener("click", async () => {
     try {
-      await paypalPaymentSession.start({ presentationMode: "auto" });
+      await paypalPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {
@@ -112,7 +112,7 @@ function setupPayLaterButton({
 
   paylaterButton?.addEventListener("click", async () => {
     try {
-      await paylaterPaymentSession.start({ presentationMode: "auto" });
+      await paylaterPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {
@@ -145,7 +145,7 @@ function setupPayPalCreditButton({
 
   paypalCreditButton.addEventListener("click", async () => {
     try {
-      await paypalCreditPaymentSession.start({ presentationMode: "auto" });
+      await paypalCreditPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {

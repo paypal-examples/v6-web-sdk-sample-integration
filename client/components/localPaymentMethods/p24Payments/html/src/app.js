@@ -107,7 +107,7 @@ function configureButtonHandler(p24Checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await p24Checkout.start({ presentationMode: "auto" });
+        await p24Checkout.start();
       } else {
         console.error("Validation failed");
         showMessage({

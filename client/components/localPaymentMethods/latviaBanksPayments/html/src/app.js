@@ -175,7 +175,7 @@ async function configureLatviaBanksPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation
-        await latviabanksCheckout.start({ presentationMode: "auto" });
+        await latviabanksCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

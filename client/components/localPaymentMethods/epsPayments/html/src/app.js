@@ -91,7 +91,7 @@ function configureButtonHandler(epsCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await epsCheckout.start({ presentationMode: "auto" });
+        await epsCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

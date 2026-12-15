@@ -73,7 +73,7 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      await paypalPaymentSession.start({ presentationMode: "auto" });
+      await paypalPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",

@@ -108,7 +108,7 @@ function configureButtonHandler(verkkopankkiCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await verkkopankkiCheckout.start({ presentationMode: "auto" });
+        await verkkopankkiCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({
