@@ -152,12 +152,13 @@ if (paymentMethods.isEligible("credit")) {
 
 ## Advanced: other ways to create an order
 
-`createOrder` is the recommended way to create an order. These are the two ways, both of which end with an `orderId` for the session:
+`createOrder` is the recommended way to create an order. These are the three ways, all of which end with an `orderId` for the session. **Use exactly one of them, not several.**
 
-| Way                      | When the order is created                         | Where you provide it          |
-| ------------------------ | ------------------------------------------------- | ----------------------------- |
-| `createOrder` callback   | When `start()` runs, on the buyer's click         | Session options (recommended) |
-| `orderId` session option | Before the buyer clicks, for example on page load | Session options               |
+| Way                      | When the order is created                         | Where you provide it                  |
+| ------------------------ | ------------------------------------------------- | ------------------------------------- |
+| `createOrder` callback   | When `start()` runs, on the buyer's click         | Session options (recommended)         |
+| `orderId` session option | Before the buyer clicks, for example on page load | Session options                       |
+| `paymentSessionPromise`  | On the buyer's click, in your own click handler   | Second argument to `start()` (Step 6) |
 
 ### 1. `createOrder` callback (recommended)
 
@@ -179,6 +180,25 @@ const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession({
 ```
 
 The trade-off is that the order is created whether or not the buyer clicks, and its amount is fixed when the session is created. Use it only if the order is already known when the page loads.
+
+### 3. Pass a `paymentSessionPromise` to `start()`
+
+Create the order yourself in the click handler and pass the promise, which resolves to `{ orderId }`, as the second argument to `start()`. Don't set a `createOrder` callback on the session.
+
+```js
+button.addEventListener("click", async () => {
+  // do not await: pass the promise to start()
+  const createOrderPromise = createOrderRequest().then(({ id }) => ({
+    orderId: id,
+  }));
+  await paypalPaymentSession.start(
+    { presentationMode: "auto" },
+    createOrderPromise,
+  );
+});
+```
+
+Use it when you call `start()` more than once for the same checkout, such as retrying other presentation modes. A promise is created once, so only one order is created however many times `start()` runs. A `createOrder` callback would create a new order on each call. See [Step 6: `paymentSessionPromise`](./06-connect-sessions-to-buttons.md#advanced-paymentsessionpromise) for the retry loop.
 
 ## Next
 

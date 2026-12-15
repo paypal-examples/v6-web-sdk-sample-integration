@@ -7,7 +7,6 @@ The last step is to start the session when the buyer clicks the button. Add a `c
 ```js
 document.querySelector("#paypal-button").addEventListener("click", async () => {
   try {
-    // no options: uses the default presentation mode
     await paypalPaymentSession.start();
   } catch (error) {
     console.error(error);
@@ -15,15 +14,16 @@ document.querySelector("#paypal-button").addEventListener("click", async () => {
 });
 ```
 
-`start()` takes an optional argument:
+Both arguments to `start()` are optional:
 
 ```js
-await session.start(presentationModeOptions);
+await session.start(presentationModeOptions, paymentSessionPromise);
 ```
 
-| Argument                  | Description                                                                            |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `presentationModeOptions` | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }` |
+| Argument                  | Required | Description                                                                                                                                                                                                                                                              |
+| ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `presentationModeOptions` | No       | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }`. See [Presentation modes](#presentation-modes)                                                                                                                                    |
+| `paymentSessionPromise`   | No       | Advanced. A promise that resolves to `{ orderId }` for a one-time payment or `{ vaultSetupToken }` for a save payment. Use it instead of the `createOrder` or `createVaultSetupToken` callback. See [Advanced: `paymentSessionPromise`](#advanced-paymentsessionpromise) |
 
 Call `start()` directly from the click handler, with no `await` before it. Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
 
@@ -54,23 +54,30 @@ const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
 | `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                                                        |
 | `"redirect"`        | Use the redirect URLs provided to the Orders API for a full page redirect                         | `fullPageOverlay: { enabled }`, `autoRedirect: { enabled }` |
 
-To try several modes in order, catch the error from `start()` and check `error.isRecoverable` before trying the next one:
+## Advanced: `paymentSessionPromise`
+
+Most integrations don't need this. Use the `createOrder` callback ([Step 5](./05a-one-time-payment-session.md#advanced-other-ways-to-create-an-order)) unless you need to create the order yourself and control when that happens.
+
+When you pass a `paymentSessionPromise`, the SDK uses it instead of a `createOrder` (or `createVaultSetupToken`) callback, so don't set both. The checkout opens while the promise is pending, and the SDK waits for it to resolve before continuing.
+
+Start the request **without `await`** and pass the promise to `start()`. Awaiting it first can cause transient activation issues, as described above.
 
 ```js
-for (const presentationMode of ["payment-handler", "popup", "modal"]) {
+document.querySelector("#paypal-button").addEventListener("click", async () => {
   try {
-    await paypalPaymentSession.start({ presentationMode });
-    break; // start() resolved
+    // do not await: pass the promise to start()
+    const createOrderPromise = createOrder(); // resolves to { orderId }
+    await paypalPaymentSession.start(
+      { presentationMode: "auto" },
+      createOrderPromise,
+    );
   } catch (error) {
-    if (error.isRecoverable) {
-      continue; // try the next mode
-    }
-    throw error;
+    console.error(error);
   }
-}
+});
 ```
 
-Each retry runs after an earlier `start()` has failed, so the browser may no longer treat it as directly from the click. This is the pattern the samples use, but a fallback mode can still be blocked.
+For a save payment, pass a promise that resolves to `{ vaultSetupToken }` instead.
 
 ## Other session methods
 

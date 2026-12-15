@@ -15,7 +15,6 @@ async function onPayPalWebSdkLoaded() {
 
 async function configurePayPalButton(sdkInstance) {
   const paymentSessionOptions = {
-    createOrder,
     async onApprove(data) {
       console.log("onApprove", data);
       const orderData = await captureOrder({
@@ -48,11 +47,19 @@ async function configurePayPalButton(sdkInstance) {
   paypalButton.removeAttribute("hidden");
 
   paypalButton.addEventListener("click", async () => {
+    // get the promise reference by invoking createOrder()
+    // do not await this async function since it can cause transient activation issues
+    // create it once, outside the loop, so only one order is created
+    // even though start() may be called multiple times
+    const createOrderPromise = createOrder();
     const presentationModesToTry = ["payment-handler", "popup", "modal"];
 
     for (const presentationMode of presentationModesToTry) {
       try {
-        await paypalPaymentSession.start({ presentationMode });
+        await paypalPaymentSession.start(
+          { presentationMode },
+          createOrderPromise,
+        );
         // exit early when start() successfully resolves
         break;
       } catch (error) {

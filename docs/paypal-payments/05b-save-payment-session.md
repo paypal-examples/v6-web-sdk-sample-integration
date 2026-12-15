@@ -69,12 +69,13 @@ if (paymentMethods.isEligible("paypal")) {
 
 ## Advanced: other ways to create a vault setup token
 
-`createVaultSetupToken` is the recommended way to create the vault setup token. These are the two ways, both of which end with a `vaultSetupToken` for the session:
+`createVaultSetupToken` is the recommended way to create the vault setup token. These are the three ways, all of which end with a `vaultSetupToken` for the session. **Use exactly one of them, not several.**
 
-| Way                              | When the token is created                         | Where you provide it          |
-| -------------------------------- | ------------------------------------------------- | ----------------------------- |
-| `createVaultSetupToken` callback | When `start()` runs, on the buyer's click         | Session options (recommended) |
-| `vaultSetupToken` session option | Before the buyer clicks, for example on page load | Session options               |
+| Way                              | When the token is created                         | Where you provide it                  |
+| -------------------------------- | ------------------------------------------------- | ------------------------------------- |
+| `createVaultSetupToken` callback | When `start()` runs, on the buyer's click         | Session options (recommended)         |
+| `vaultSetupToken` session option | Before the buyer clicks, for example on page load | Session options                       |
+| `paymentSessionPromise`          | On the buyer's click, in your own click handler   | Second argument to `start()` (Step 6) |
 
 ### 1. `createVaultSetupToken` callback (recommended)
 
@@ -96,6 +97,25 @@ const paypalPaymentSession = sdkInstance.createPayPalSavePaymentSession({
 ```
 
 The trade-off is that the token is created whether or not the buyer clicks. Use it only if you already know what to save when the page loads.
+
+### 3. Pass a `paymentSessionPromise` to `start()`
+
+Create the token yourself in the click handler and pass the promise, which resolves to `{ vaultSetupToken }`, as the second argument to `start()`. Don't set a `createVaultSetupToken` callback on the session.
+
+```js
+button.addEventListener("click", async () => {
+  // do not await: pass the promise to start()
+  const createVaultSetupTokenPromise = createVaultSetupTokenRequest().then(
+    ({ id }) => ({ vaultSetupToken: id }),
+  );
+  await paypalPaymentSession.start(
+    { presentationMode: "auto" },
+    createVaultSetupTokenPromise,
+  );
+});
+```
+
+Use it when you call `start()` more than once for the same checkout, such as retrying other presentation modes, so only one token is created. See [Step 6: `paymentSessionPromise`](./06-connect-sessions-to-buttons.md#advanced-paymentsessionpromise).
 
 ## Next
 
