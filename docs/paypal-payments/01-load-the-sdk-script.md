@@ -15,7 +15,8 @@ A basic script tag with only the `src` attribute loads and executes synchronousl
 ```html
 <script src="https://www.sandbox.paypal.com/web-sdk/v6/core"></script>
 <script>
-  console.log(window.paypal);
+  // verify the core script successfully loaded by logging the sdk version
+  console.log(window.paypal.version); // for example, '6.74.0'
 </script>
 ```
 
@@ -28,7 +29,8 @@ Add `async` to load the script without blocking page rendering. Because you can'
 ```html
 <script>
   function onPayPalWebSdkLoaded() {
-    console.log(window.paypal);
+    // verify the core script successfully loaded by logging the sdk version
+    console.log(window.paypal.version); // for example, '6.74.0'
   }
 </script>
 <script
@@ -72,7 +74,7 @@ By default the SDK is exposed as `window.paypal`. Set the `data-namespace` attri
 ```js
 async function onPayPalWebSdkLoaded() {
   // window.paypal is NOT defined; use the namespace instead
-  console.log(window.paypalV6);
+  console.log(window.paypalV6.version);
 }
 ```
 
@@ -82,3 +84,7 @@ async function onPayPalWebSdkLoaded() {
 | ----------------------- | -------------------------------- | ------------------------------------------------------------- |
 | `debug=true`            | Query string on the script `src` | Enables SDK debug output                                      |
 | `data-namespace="name"` | Attribute on the `<script>` tag  | SDK is available at `window[name]` instead of `window.paypal` |
+
+## Next
+
+Create the SDK instance in [Step 2: Create the SDK instance](./02-create-the-sdk-instance.md).

@@ -1,8 +1,21 @@
 # Step 6: Connect payment sessions to buttons
 
-The last step is to start the session when the buyer clicks the button. Add a `click` listener to the button (Step 4) that calls `start()` on the session (Step 5).
+The last step is to start the session when the buyer clicks the button. Add a `click` listener to the button ([Step 4](./04-render-eligible-buttons.md)) that calls `start()` on the session ([Step 5](./05-create-the-payment-session.md)).
 
 ## `start()`
+
+```js
+document.querySelector("#paypal-button").addEventListener("click", async () => {
+  try {
+    // no options: uses the default presentation mode
+    await paypalPaymentSession.start();
+  } catch (error) {
+    console.error(error);
+  }
+});
+```
+
+`start()` takes an optional argument:
 
 ```js
 await session.start(presentationModeOptions);
@@ -12,104 +25,24 @@ await session.start(presentationModeOptions);
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | `presentationModeOptions` | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }` |
 
-Call `start()` directly from the click handler, with no `await` before it. The browser needs `start()` to run directly from the click, and the SDK calls your `createOrder` or `createVaultSetupToken` callback (Step 5) from inside `start()`.
+Call `start()` directly from the click handler, with no `await` before it. Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
 
-### Order creation strategies
+## Pay Later, PayPal Credit, and save payment
 
-There are two order creation strategies: eager and lazy.
-
-- **Eager order creation**: you create the order (or vault setup token) before the buyer clicks, and pass `orderId` (or `vaultSetupToken`) in the session options (Step 5).
-- **Lazy order creation**: your server creates the order (or vault setup token) when the buyer clicks. Define the `createOrder` callback (or `createVaultSetupToken` for a save payment) in the session options (Step 5). The checkout opens while your callback is still pending, and the SDK waits for it to resolve before continuing.
-
-The examples below use lazy order creation.
-
-## One-time payment
-
-Define `createOrder` in the session options (Step 5). The SDK calls it when you call `start()`:
+The same pattern works for every session type. Create the session with the options from [Step 5](./05-create-the-payment-session.md), then call `start()` from the click handler of the matching button:
 
 ```js
-const paymentSessionOptions = {
-  async createOrder() {
-    const { id } = await createOrderRequest(); // your server creates the order
-    return { orderId: id };
-  },
-  async onApprove({ orderId }) {
-    await captureOrderRequest({ orderId });
-  },
-};
-
 const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
   paymentSessionOptions,
 );
-
-document.querySelector("#paypal-button").addEventListener("click", async () => {
-  try {
-    await paypalPaymentSession.start();
-  } catch (error) {
-    console.error(error);
-  }
-});
 ```
 
-```js
-async function createOrderRequest() {
-  const response = await fetch(
-    "/paypal-api/checkout/orders/create-order-for-one-time-payment",
-    { method: "POST", headers: { "Content-Type": "application/json" } },
-  );
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(`Order creation failed ${JSON.stringify(data)}`);
-  }
-  return data;
-}
-```
-
-Pay Later and PayPal Credit work the same way: pass the same `paymentSessionOptions` to `createPayLaterOneTimePaymentSession()` or `createPayPalCreditOneTimePaymentSession()`, and call `start()` from the click handler of their own button.
-
-## Save payment
-
-Define `createVaultSetupToken` in the session options (Step 5). The SDK calls it when you call `start()`:
-
-```js
-const paymentSessionOptions = {
-  async createVaultSetupTokenRequest() {
-    const { id } = await createVaultSetupTokenRequest(); // your server creates the token
-    return { vaultSetupToken: id };
-  },
-  async onApprove({ vaultSetupToken, fundingSource }) {
-    await createPaymentTokenRequest({ vaultSetupToken, fundingSource });
-  },
-};
-
-const paypalPaymentSession = sdkInstance.createPayPalSavePaymentSession(
-  paymentSessionOptions,
-);
-
-const paypalButton = document.querySelector("#paypal-button");
-paypalButton.removeAttribute("hidden");
-
-paypalButton.addEventListener("click", async () => {
-  try {
-    await paypalPaymentSession.start();
-  } catch (error) {
-    console.error(error);
-  }
-});
-```
-
-```js
-async function createVaultSetupTokenRequest() {
-  const response = await fetch(
-    "/paypal-api/vault/create-setup-token-for-paypal-save-payment",
-    { method: "POST", headers: { "Content-Type": "application/json" } },
-  );
-  if (!response.ok) {
-    throw new Error("Failed to create vault setup token");
-  }
-  return response.json();
-}
-```
+| Button        | Session method                              |
+| ------------- | ------------------------------------------- |
+| PayPal        | `createPayPalOneTimePaymentSession()`       |
+| Pay Later     | `createPayLaterOneTimePaymentSession()`     |
+| PayPal Credit | `createPayPalCreditOneTimePaymentSession()` |
+| Save PayPal   | `createPayPalSavePaymentSession()`          |
 
 ## Presentation modes
 
@@ -137,9 +70,15 @@ for (const presentationMode of ["payment-handler", "popup", "modal"]) {
 }
 ```
 
+Each retry runs after an earlier `start()` has failed, so the browser may no longer treat it as directly from the click. This is the pattern the samples use, but a fallback mode can still be blocked.
+
 ## Other session methods
 
 | Method      | Description                                                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `cancel()`  | Closes the popup window. Useful if you render your own full page overlay with the popup flow and need to control when the popup closes |
 | `destroy()` | Tears down the payment session, removing its web components and event listeners                                                        |
+
+## Next
+
+See everything together in [Step 7: Put it all together](./07-put-it-all-together.md), or return to the [guide overview](./README.md).
