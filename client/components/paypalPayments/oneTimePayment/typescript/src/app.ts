@@ -6,7 +6,7 @@ import {
   type OnErrorData,
   type FindEligibleMethodsGetDetails,
   type PayPalOneTimePaymentSessionOptions,
-} from "@paypal/paypal-js/sdk-v6";
+} from "@paypal/paypal-js";
 
 import { createOrderApiCall, captureOrderApiCall } from "./orders";
 import { renderAlert } from "./alert";

@@ -5,12 +5,12 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { usePayPalMessages } from "@paypal/react-paypal-js/sdk-v6";
+import { usePayPalMessages } from "@paypal/react-paypal-js";
 import type {
   LearnMore,
   LearnMoreOptions,
   PayPalMessagesElement,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 
 interface PayPalMessagesProps {
   amount?: string;

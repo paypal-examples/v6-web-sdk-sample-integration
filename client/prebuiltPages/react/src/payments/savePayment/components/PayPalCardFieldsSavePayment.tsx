@@ -5,7 +5,7 @@ import {
   PayPalCardNumberField,
   usePayPalCardFields,
   usePayPalCardFieldsSavePaymentSession,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 import { useEffect } from "react";
 import { createCardVaultToken } from "../../../utils";
 import { ModalType } from "../../../types";
