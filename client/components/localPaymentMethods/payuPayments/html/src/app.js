@@ -36,6 +36,7 @@ function configurePayuPayment(sdkInstance) {
   try {
     // Create PayU checkout session
     const payuCheckout = sdkInstance.createPayuOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(payuCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await payuCheckout.start({ presentationMode: "auto" }, createOrder());
+        await payuCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

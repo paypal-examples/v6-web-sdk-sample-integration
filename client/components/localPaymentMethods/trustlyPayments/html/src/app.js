@@ -36,6 +36,7 @@ function configureTrustlyPayment(sdkInstance) {
   try {
     // Create Trustly checkout session
     const trustlyCheckout = sdkInstance.createTrustlyOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -105,10 +106,7 @@ function configureButtonHandler(trustlyCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await trustlyCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await trustlyCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

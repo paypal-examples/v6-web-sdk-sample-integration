@@ -21,6 +21,7 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  createOrder: createRedirectOrder,
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -51,20 +52,13 @@ async function configurePayPalButton(paypalPaymentSession) {
   paypalButton.removeAttribute("hidden");
 
   paypalButton.addEventListener("click", async () => {
-    // get the promise reference by invoking createRedirectOrder()
-    // do not await this async function since it can cause transient activation issues
-    const createRedirectOrderPromise = createRedirectOrder();
-
     try {
-      const { redirectURL } = await paypalPaymentSession.start(
-        {
-          presentationMode: "redirect",
-          autoRedirect: {
-            enabled: enableAutoRedirect.checked,
-          },
+      const { redirectURL } = await paypalPaymentSession.start({
+        presentationMode: "redirect",
+        autoRedirect: {
+          enabled: enableAutoRedirect.checked,
         },
-        createRedirectOrderPromise,
-      );
+      });
       if (redirectURL) {
         console.log(`redirectURL: ${redirectURL}`);
         window.location.assign(redirectURL);

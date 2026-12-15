@@ -36,6 +36,7 @@ function configureNequiPayment(sdkInstance) {
   try {
     // Create Nequi checkout session
     const checkout = sdkInstance.createNequiOneTimePaymentSession({
+      createOrder: () => createOrderWithExtraData(validateExtraFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -102,7 +103,7 @@ function configureButtonHandler(checkout) {
       console.log("Validating payment fields...");
 
       // Validate extra fields (phone + billing address) first
-      const extraData = validateExtraFields();
+      validateExtraFields();
 
       // Validate the payment fields (name and email)
       const isValid = await checkout.validate();
@@ -111,10 +112,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and extra data
-        await checkout.start(
-          { presentationMode: "auto" },
-          createOrderWithExtraData(extraData),
-        );
+        await checkout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

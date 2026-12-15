@@ -30,6 +30,7 @@ async function onPayPalWebSdkLoaded() {
 function configurePayment(sdkInstance) {
   try {
     const apmCheckout = sdkInstance.createFpxOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -67,7 +68,7 @@ function configureButtonHandler(apmCheckout) {
     try {
       const isValid = await apmCheckout.validate();
       if (isValid) {
-        await apmCheckout.start({ presentationMode: "auto" }, createOrder());
+        await apmCheckout.start({ presentationMode: "auto" });
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

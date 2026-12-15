@@ -36,6 +36,7 @@ function configureMixxbyYasPayment(sdkInstance) {
   try {
     // Create Mixx by Yas checkout session
     const mixxByYasCheckout = sdkInstance.createMixxByYasOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -106,7 +107,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await checkout.start({ presentationMode: "auto" }, createOrder());
+        await checkout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

@@ -37,6 +37,7 @@ function configureNigeriaBanksPayment(sdkInstance) {
     // Create Nigeria Banks checkout session
     const nigeriaBanksCheckout =
       sdkInstance.createNigeriaBanksOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -107,7 +108,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await checkout.start({ presentationMode: "auto" }, createOrder());
+        await checkout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

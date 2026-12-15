@@ -24,6 +24,7 @@ async function onPayPalWebSdkLoaded() {
 
 async function configureBankAchButton(sdkInstance) {
   const bankAchPaymentSession = sdkInstance.createBankAchOneTimePaymentSession({
+    createOrder,
     async onApprove(data) {
       console.log("onApprove", data);
       const orderData = await captureOrder({
@@ -56,13 +57,7 @@ async function configureBankAchButton(sdkInstance) {
 
   bankAchButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await bankAchPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await bankAchPaymentSession.start({ presentationMode: "auto" });
     } catch (error) {
       renderAlert({
         type: "danger",

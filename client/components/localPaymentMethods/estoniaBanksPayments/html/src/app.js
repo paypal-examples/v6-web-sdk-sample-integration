@@ -37,6 +37,7 @@ function configureEstoniaBanksPayment(sdkInstance) {
     // Create Estonia Banks checkout session
     const estoniaBanksCheckout = sdkInstance.createEstoniaOneTimePaymentSession(
       {
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -92,10 +93,7 @@ function configureButtonHandler(estoniaBanksCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await estoniaBanksCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await estoniaBanksCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

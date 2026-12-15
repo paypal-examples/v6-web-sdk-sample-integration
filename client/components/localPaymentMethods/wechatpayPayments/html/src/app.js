@@ -36,6 +36,7 @@ function configureWechatpayPayment(sdkInstance) {
   try {
     // Create WechatPay checkout session
     const wechatpayCheckout = sdkInstance.createWechatpayOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,10 +91,7 @@ function configureButtonHandler(wechatpayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await wechatpayCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await wechatpayCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

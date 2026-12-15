@@ -36,6 +36,7 @@ function configureSwishPayment(sdkInstance) {
   try {
     // Create Swish checkout session
     const swishCheckout = sdkInstance.createSwishOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(swishCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await swishCheckout.start({ presentationMode: "auto" }, createOrder());
+        await swishCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

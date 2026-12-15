@@ -56,6 +56,12 @@ async function initializePayPal() {
 }
 
 const paymentSessionOptions = {
+  // The order for the popup flow must NOT include the vault ID:
+  // creating an order with payment_source.paypal.vault_id charges it
+  // immediately (COMPLETED), which the buyer-approval popup can't
+  // work with. The session resolves the saved payment method from
+  // the client token instead.
+  createOrder,
   commit: false,
   async onApprove(data) {
     console.log("onApprove", data);
@@ -99,19 +105,7 @@ async function configurePayPalButton(sdkInstance) {
 
   savedPaymentMethodComponent.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      //
-      // The order for the popup flow must NOT include the vault ID:
-      // creating an order with payment_source.paypal.vault_id charges it
-      // immediately (COMPLETED), which the buyer-approval popup can't
-      // work with. The session resolves the saved payment method from
-      // the client token instead.
-      const createOrderPromise = createOrder();
-      await editSavedPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await editSavedPaymentSession.start({ presentationMode: "auto" });
     } catch (error) {
       console.error(error);
     }

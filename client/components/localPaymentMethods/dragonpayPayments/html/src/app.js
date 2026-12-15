@@ -134,6 +134,8 @@ async function getOrder(orderId) {
 async function configureDragonpayPayment(sdkInstance, currencyCode) {
   // Create Dragonpay payment session
   const dragonpayCheckout = sdkInstance.createDragonpayOneTimePaymentSession({
+    createOrder: () =>
+      createDragonpayOrder(currencyCode, validatePhoneNumber()),
     onApprove: async (data) => {
       console.log("Payment approved:", data);
 
@@ -197,7 +199,7 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
       console.log("Validating payment fields...");
 
       // Validate phone number fields
-      const phoneData = validatePhoneNumber();
+      validatePhoneNumber();
 
       // Validate the payment fields
       const valid = await dragonpayCheckout.validate();
@@ -205,10 +207,7 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation and phone data
-        await dragonpayCheckout.start(
-          { presentationMode: "auto" },
-          createDragonpayOrder(currencyCode, phoneData),
-        );
+        await dragonpayCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

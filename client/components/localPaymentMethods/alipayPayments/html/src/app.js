@@ -36,6 +36,7 @@ function configureAlipayPayment(sdkInstance) {
   try {
     // Create Alipay checkout session
     const alipayCheckout = sdkInstance.createAlipayOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(alipayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await alipayCheckout.start({ presentationMode: "auto" }, createOrder());
+        await alipayCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

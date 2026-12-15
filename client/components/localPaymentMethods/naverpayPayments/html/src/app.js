@@ -36,6 +36,7 @@ function configureNaverPayPayment(sdkInstance) {
   try {
     // Create Naver Pay checkout session
     const naverpayCheckout = sdkInstance.createNaverpayOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -106,7 +107,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await checkout.start({ presentationMode: "auto" }, createOrder());
+        await checkout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

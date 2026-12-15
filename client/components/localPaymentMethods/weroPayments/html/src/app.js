@@ -36,6 +36,7 @@ function configureWeroPayment(sdkInstance) {
   try {
     // Create Wero checkout session
     const weroCheckout = sdkInstance.createWeroOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(weroCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await weroCheckout.start({ presentationMode: "auto" }, createOrder());
+        await weroCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

@@ -37,6 +37,7 @@ async function onPayPalWebSdkLoaded() {
 
     const applePayPaymentSession =
       await sdkInstance.createBasicApplePayOneTimePaymentSession({
+        createOrder: () => createOrder(currentCurrencyCode),
         onApprove: async ({ orderId }) => {
           console.log(`Payment approved, capturing order ${orderId}...`);
           const orderData = await captureOrder({ orderId });
@@ -88,12 +89,9 @@ function configureApplePayButton(applePayPaymentSession) {
 
 async function onApplePayButtonClick(applePayPaymentSession) {
   try {
-    const checkoutSessionOptionsPromise = createOrder(currentCurrencyCode).then(
-      ({ orderId }) => ({ orderId }),
-    );
     // The Web SDK drives the entire Apple Pay sheet (merchant validation,
     // payment method selection, and authorization) on your behalf.
-    await applePayPaymentSession.start({}, checkoutSessionOptionsPromise);
+    await applePayPaymentSession.start();
   } catch (error) {
     console.error(error);
     renderAlert({

@@ -38,6 +38,7 @@ function configureBancontactPayment(sdkInstance) {
     // Create Bancontact checkout session
     const bancontactCheckout =
       sdkInstance.createBancontactOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -96,15 +97,8 @@ function configureButtonHandler(bancontactCheckout) {
 
         console.log("Validation successful, starting payment flow...");
 
-        // get the promise reference by invoking createOrder()
-        // do not await this async function since it can cause transient activation issues
-        const createOrderPromise = createOrder();
-
         // Start payment flow with popup mode
-        await bancontactCheckout.start(
-          { presentationMode: "auto" },
-          createOrderPromise,
-        );
+        await bancontactCheckout.start({ presentationMode: "auto" });
       } else {
         renderAlert({
           type: "danger",

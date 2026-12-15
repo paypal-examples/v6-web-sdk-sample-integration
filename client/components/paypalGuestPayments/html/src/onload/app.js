@@ -10,10 +10,7 @@ async function startGuestPaymentSession(
       targetElement: checkoutButton,
       presentationMode: "auto",
     };
-    // get the promise reference by invoking createOrder()
-    // do not await this async function since it can cause transient activation issues
-    const createOrderPromise = createOrder();
-    await paypalGuestPaymentSession.start(startOptions, createOrderPromise);
+    await paypalGuestPaymentSession.start(startOptions);
   } catch (error) {
     console.error(error);
   }
@@ -37,6 +34,7 @@ async function onPayPalWebSdkLoaded() {
 
     const paypalGuestPaymentSession =
       await sdkInstance.createPayPalGuestOneTimePaymentSession({
+        createOrder,
         onApprove,
         onCancel,
         onWarn,

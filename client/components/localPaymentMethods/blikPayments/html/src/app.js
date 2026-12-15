@@ -36,6 +36,7 @@ function configureBlikPayment(sdkInstance) {
   try {
     // Create BLIK checkout session
     const blikCheckout = sdkInstance.createBlikOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -106,7 +107,7 @@ function configureButtonHandler(blikCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await blikCheckout.start({ presentationMode: "auto" }, createOrder());
+        await blikCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

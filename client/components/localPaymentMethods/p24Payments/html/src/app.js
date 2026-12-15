@@ -36,6 +36,7 @@ function configureP24Payment(sdkInstance) {
   try {
     // Create P24 checkout session
     const p24Checkout = sdkInstance.createP24OneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -106,7 +107,7 @@ function configureButtonHandler(p24Checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await p24Checkout.start({ presentationMode: "auto" }, createOrder());
+        await p24Checkout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

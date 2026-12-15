@@ -116,6 +116,7 @@ async function getOrder(orderId) {
 async function configurePayseraPayment(sdkInstance, currencyCode) {
   // Create Paysera payment session
   const payseraCheckout = sdkInstance.createPayseraOneTimePaymentSession({
+    createOrder: () => createOrder(currencyCode),
     onApprove: async (data) => {
       console.log("Payment approved:", data);
 
@@ -181,10 +182,7 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation
-        await payseraCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(currencyCode),
-        );
+        await payseraCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

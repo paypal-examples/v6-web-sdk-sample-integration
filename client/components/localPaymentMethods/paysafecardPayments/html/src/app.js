@@ -37,6 +37,7 @@ function configurePaysafecardPayment(sdkInstance) {
     // Create Paysafecard checkout session
     const paysafecardCheckout =
       sdkInstance.createPaysafecardOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -91,10 +92,7 @@ function configureButtonHandler(paysafecardCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await paysafecardCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await paysafecardCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

@@ -118,6 +118,7 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
   // Create Lithuania Banks payment session
   const lithuaniabanksCheckout =
     sdkInstance.createLithuaniaBanksOneTimePaymentSession({
+      createOrder: () => createOrder(currencyCode),
       onApprove: async (data) => {
         console.log("Payment approved:", data);
 
@@ -175,10 +176,7 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
       if (valid) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation
-        await lithuaniabanksCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(currencyCode),
-        );
+        await lithuaniabanksCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

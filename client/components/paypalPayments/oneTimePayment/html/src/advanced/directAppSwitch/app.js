@@ -21,6 +21,7 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  createOrder: createRedirectOrder,
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -50,17 +51,11 @@ async function configurePayPalButton(paypalPaymentSession) {
   paypalButton.removeAttribute("hidden");
 
   paypalButton.addEventListener("click", async () => {
-    // get the promise reference by invoking createRedirectOrder()
-    // do not await this async function since it can cause transient activation issues
-    const createRedirectOrderPromise = createRedirectOrder();
     const presentationModesToTry = ["direct-app-switch", "popup", "modal"];
 
     for (const presentationMode of presentationModesToTry) {
       try {
-        await paypalPaymentSession.start(
-          { presentationMode },
-          createRedirectOrderPromise,
-        );
+        await paypalPaymentSession.start({ presentationMode });
         // exit early when start() successfully resolves
         break;
       } catch (error) {

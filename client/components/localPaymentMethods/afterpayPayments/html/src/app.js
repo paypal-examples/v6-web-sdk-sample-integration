@@ -36,6 +36,7 @@ function configureAfterpayPayment(sdkInstance) {
   try {
     // Create Afterpay checkout session
     const afterpayCheckout = sdkInstance.createAfterpayOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -106,10 +107,7 @@ function configureButtonHandler(afterpayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await afterpayCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await afterpayCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

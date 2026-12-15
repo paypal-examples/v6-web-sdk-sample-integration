@@ -30,6 +30,7 @@ async function onPayPalWebSdkLoaded() {
 function configureAPMPayment(sdkInstance) {
   try {
     const apmCheckout = sdkInstance.createJeniuspayOneTimePaymentSession({
+      createOrder: () => createOrderWithPhone(validatePhoneFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -80,13 +81,10 @@ function configureButtonHandler(apmCheckout) {
   document.querySelector("#phone-fields").removeAttribute("hidden");
   apmButton.addEventListener("click", async () => {
     try {
-      const phoneData = validatePhoneFields();
+      validatePhoneFields();
       const isValid = await apmCheckout.validate();
       if (isValid) {
-        await apmCheckout.start(
-          { presentationMode: "auto" },
-          createOrderWithPhone(phoneData),
-        );
+        await apmCheckout.start({ presentationMode: "auto" });
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

@@ -36,6 +36,7 @@ function configureMBWayPayment(sdkInstance) {
   try {
     // Create MBWay checkout session
     const mbwayCheckout = sdkInstance.createMbWayOneTimePaymentSession({
+      createOrder: () => createOrderWithPhone(validatePhoneFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -102,7 +103,7 @@ function configureButtonHandler(mbwayCheckout) {
       console.log("Validating payment fields...");
 
       // Validate phone fields first
-      const phoneData = validatePhoneFields();
+      validatePhoneFields();
 
       // Validate the payment fields (name and email)
       const isValid = await mbwayCheckout.validate();
@@ -111,10 +112,7 @@ function configureButtonHandler(mbwayCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and phone data
-        await mbwayCheckout.start(
-          { presentationMode: "auto" },
-          createOrderWithPhone(phoneData),
-        );
+        await mbwayCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

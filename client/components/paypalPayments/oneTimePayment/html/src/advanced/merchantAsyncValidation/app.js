@@ -20,6 +20,11 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  async createOrder() {
+    // runs after the click, while the SDK shows the loading screen
+    await runAsyncValidation();
+    return createOrder();
+  },
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -52,26 +57,12 @@ async function configurePayPalButton(sdkInstance) {
   const paypalButton = document.querySelector("#paypal-button");
   paypalButton.removeAttribute("hidden");
 
-  // Async promise to be passed into .start()
-  async function validateAndCreateOrder() {
-    await runAsyncValidation();
-    const createOrderResult = await createOrder();
-
-    return createOrderResult;
-  }
-
   paypalButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking validateAndCreateOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = validateAndCreateOrder();
-      await paypalPaymentSession.start(
-        {
-          presentationMode: "auto",
-          loadingScreen: { label: "connecting" },
-        },
-        createOrderPromise,
-      );
+      await paypalPaymentSession.start({
+        presentationMode: "auto",
+        loadingScreen: { label: "connecting" },
+      });
     } catch (error) {
       console.error(error);
       renderAlert({ type: "danger", message: error.message });

@@ -34,6 +34,7 @@ async function onPayPalWebSdkLoaded() {
 function configureFloaPayment(sdkInstance) {
   try {
     const floaCheckout = sdkInstance.createFloaOneTimePaymentSession({
+      createOrder: () => createOrderWithFormData(validateExtraFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -74,14 +75,11 @@ function configureButtonHandler(floaCheckout) {
 
   floaButton.addEventListener("click", async () => {
     try {
-      const formData = validateExtraFields();
+      validateExtraFields();
       const isValid = await floaCheckout.validate();
 
       if (isValid) {
-        await floaCheckout.start(
-          { presentationMode: "auto" },
-          createOrderWithFormData(formData),
-        );
+        await floaCheckout.start({ presentationMode: "auto" });
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

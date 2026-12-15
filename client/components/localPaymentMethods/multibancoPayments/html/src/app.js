@@ -37,6 +37,7 @@ function configureMultibancoPayment(sdkInstance) {
     // Create Multibanco checkout session
     const multibancoCheckout =
       sdkInstance.createMultibancoOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -91,10 +92,7 @@ function configureButtonHandler(multibancoCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await multibancoCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await multibancoCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({

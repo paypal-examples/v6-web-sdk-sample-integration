@@ -36,6 +36,7 @@ function configureBizumPayment(sdkInstance) {
   try {
     // Create Bizum checkout session
     const bizumCheckout = sdkInstance.createBizumOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(bizumCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await bizumCheckout.start({ presentationMode: "auto" }, createOrder());
+        await bizumCheckout.start({ presentationMode: "auto" });
       } else {
         console.error("Validation failed");
         showMessage({
