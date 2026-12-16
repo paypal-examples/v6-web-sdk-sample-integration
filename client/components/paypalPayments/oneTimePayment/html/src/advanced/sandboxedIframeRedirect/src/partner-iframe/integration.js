@@ -51,6 +51,7 @@ function setupIframeOriginDisplay() {
 }
 
 const paymentSessionOptions = {
+  createOrder: createRedirectOrder,
   async onApprove(data) {
     const orderData = await captureOrder({
       orderId: data.orderId,
@@ -83,21 +84,14 @@ function configurePayPalButton(paymentSession) {
     sendPostMessageToParent({ eventName: "payment-flow-start" });
 
     try {
-      // get the promise reference by invoking createRedirectOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createRedirectOrderPromise = createRedirectOrder();
-
-      const { redirectURL } = await paymentSession.start(
-        {
-          presentationMode: "redirect",
-          // `autoRedirect` must be disabled, since, by default, the SDK performs the
-          // redirect itself via `window.top.location.assign()`, which a cross-origin
-          // sandboxed iframe cannot do without the `allow-top-navigation` sandbox
-          // permission.
-          autoRedirect: { enabled: false },
-        },
-        createRedirectOrderPromise,
-      );
+      const { redirectURL } = await paymentSession.start({
+        presentationMode: "redirect",
+        // `autoRedirect` must be disabled, since, by default, the SDK performs the
+        // redirect itself via `window.top.location.assign()`, which a cross-origin
+        // sandboxed iframe cannot do without the `allow-top-navigation` sandbox
+        // permission.
+        autoRedirect: { enabled: false },
+      });
 
       if (redirectURL) {
         sendPostMessageToParent({

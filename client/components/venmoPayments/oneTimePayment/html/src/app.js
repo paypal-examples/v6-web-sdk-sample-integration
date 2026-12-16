@@ -22,6 +22,7 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  createOrder,
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -55,13 +56,7 @@ async function configureVenmoButton(sdkInstance) {
 
   venmoButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await venmoPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await venmoPaymentSession.start();
     } catch (error) {
       console.error(error);
     }

@@ -52,6 +52,8 @@ async function configurePayPalButton(paypalPaymentSession) {
   paypalButton.addEventListener("click", async () => {
     // get the promise reference by invoking createRedirectOrder()
     // do not await this async function since it can cause transient activation issues
+    // create it once, outside the loop, so only one order is created
+    // even though start() may be called multiple times
     const createRedirectOrderPromise = createRedirectOrder();
     const presentationModesToTry = ["direct-app-switch", "popup", "modal"];
 

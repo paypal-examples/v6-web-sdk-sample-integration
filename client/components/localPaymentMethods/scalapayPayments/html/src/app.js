@@ -34,6 +34,7 @@ async function onPayPalWebSdkLoaded() {
 function configureScalapayPayment(sdkInstance) {
   try {
     const scalapayCheckout = sdkInstance.createScalapayOneTimePaymentSession({
+      createOrder: () => createOrderWithPhone(validatePhoneFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -88,14 +89,11 @@ function configureButtonHandler(scalapayCheckout) {
 
   scalapayButton.addEventListener("click", async () => {
     try {
-      const phoneData = validatePhoneFields();
+      validatePhoneFields();
       const isValid = await scalapayCheckout.validate();
 
       if (isValid) {
-        await scalapayCheckout.start(
-          { presentationMode: "auto" },
-          createOrderWithPhone(phoneData),
-        );
+        await scalapayCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

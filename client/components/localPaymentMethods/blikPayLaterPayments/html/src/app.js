@@ -35,6 +35,7 @@ function configureBlikPayLaterPayment(sdkInstance) {
   try {
     const blikpaylaterCheckout =
       sdkInstance.createBlikPayLaterOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -77,10 +78,7 @@ function configureButtonHandler(blikpaylaterCheckout) {
       const isValid = await blikpaylaterCheckout.validate();
 
       if (isValid) {
-        await blikpaylaterCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await blikpaylaterCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

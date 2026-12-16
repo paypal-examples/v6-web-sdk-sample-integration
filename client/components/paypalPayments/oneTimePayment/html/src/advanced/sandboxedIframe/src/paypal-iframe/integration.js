@@ -76,6 +76,7 @@ function setupIframeOriginDisplay() {
 
 async function configurePayPalButton(sdkInstance) {
   pageState.paymentSession = sdkInstance.createPayPalOneTimePaymentSession({
+    createOrder,
     onApprove: async (data) => {
       const orderData = await captureOrder({
         orderId: data.orderId,
@@ -117,13 +118,7 @@ async function configurePayPalButton(sdkInstance) {
     });
 
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await pageState.paymentSession.start(
-        paymentFlowConfig,
-        createOrderPromise,
-      );
+      await pageState.paymentSession.start(paymentFlowConfig);
     } catch (e) {
       console.error(e);
     }

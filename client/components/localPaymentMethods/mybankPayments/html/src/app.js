@@ -36,6 +36,7 @@ function configureMybankPayment(sdkInstance) {
   try {
     // Create MyBank checkout session
     const mybankCheckout = sdkInstance.createMyBankOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(mybankCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await mybankCheckout.start({ presentationMode: "auto" }, createOrder());
+        await mybankCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

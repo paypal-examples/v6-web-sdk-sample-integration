@@ -37,6 +37,7 @@ function configureThailandBanksPayment(sdkInstance) {
     // Create Thailand Banks checkout session
     const thailandBanksCheckout =
       sdkInstance.createThailandBanksOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -93,10 +94,7 @@ function configureButtonHandler(thailandBanksCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await thailandBanksCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await thailandBanksCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

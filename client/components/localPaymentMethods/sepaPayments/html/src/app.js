@@ -57,6 +57,7 @@ function configureSepaPayment(sdkInstance) {
 
     // Create SEPA checkout session
     const sepaCheckout = sdkInstance.createSepaOneTimePaymentSession({
+      createOrder,
       onApprove,
       onCancel,
       onError,
@@ -92,15 +93,8 @@ function configureButtonHandler(sepaCheckout) {
 
         console.log("Validation successful, starting payment flow...");
 
-        // get the promise reference by invoking createOrder()
-        // do not await this async function since it can cause transient activation issues
-        const createOrderPromise = createOrder();
-
         // Start payment flow with popup mode
-        await sepaCheckout.start(
-          { presentationMode: "auto" },
-          createOrderPromise,
-        );
+        await sepaCheckout.start();
       } else {
         renderAlert({
           type: "danger",

@@ -36,6 +36,7 @@ function configureSkrillPayment(sdkInstance) {
   try {
     // Create Skrill checkout session
     const skrillCheckout = sdkInstance.createSkrillOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(skrillCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await skrillCheckout.start({ presentationMode: "auto" }, createOrder());
+        await skrillCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

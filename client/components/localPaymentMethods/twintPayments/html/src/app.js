@@ -36,6 +36,7 @@ function configureTwintPayment(sdkInstance) {
   try {
     // Create Twint checkout session
     const twintCheckout = sdkInstance.createTwintOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(twintCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await twintCheckout.start({ presentationMode: "auto" }, createOrder());
+        await twintCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

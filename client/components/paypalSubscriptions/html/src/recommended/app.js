@@ -44,6 +44,7 @@ async function onPayPalWebSdkLoaded() {
 async function configurePayPalButton(sdkInstance) {
   const paypalPaymentSession =
     sdkInstance.createPayPalSubscriptionPaymentSession({
+      createSubscription,
       async onApprove(data) {
         console.log("onApprove", data);
         renderAlert({
@@ -72,13 +73,7 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createSubscription()
-      // do not await this async function since it can cause transient activation issues
-      const createSubscriptionPromise = createSubscription();
-      await paypalPaymentSession.start(
-        { presentationMode: "auto" },
-        createSubscriptionPromise,
-      );
+      await paypalPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",

@@ -89,6 +89,8 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
   // Create Boleto Bancario payment session
   const boletobancarioCheckout =
     sdkInstance.createBoletobancarioOneTimePaymentSession({
+      createOrder: () =>
+        createBoletobancarioOrder(currencyCode, validateBillingAddress()),
       onApprove: async (data) => {
         console.log("Payment approved:", data);
 
@@ -152,7 +154,7 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
       console.log("Validating payment fields...");
 
       // Validate additional billing fields
-      const billingData = validateBillingAddress();
+      validateBillingAddress();
 
       // Validate the payment fields
       const valid = await boletobancarioCheckout.validate();
@@ -161,10 +163,7 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
         console.log("Validation successful, starting payment flow...");
         // Start payment with popup presentation and billing data
         // Call the function to get the promise
-        await boletobancarioCheckout.start(
-          { presentationMode: "auto" },
-          createBoletobancarioOrder(currencyCode, billingData),
-        );
+        await boletobancarioCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

@@ -36,6 +36,7 @@ function configurePagoefectivoPayment(sdkInstance) {
   try {
     // Create PagoEfectivo checkout session
     const checkout = sdkInstance.createPagoefectivoOneTimePaymentSession({
+      createOrder: () => createOrderWithExtraData(validateExtraFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -102,7 +103,7 @@ function configureButtonHandler(checkout) {
       console.log("Validating payment fields...");
 
       // Validate extra fields (phone + identification) first
-      const extraData = validateExtraFields();
+      validateExtraFields();
 
       // Validate the payment fields (name and email)
       const isValid = await checkout.validate();
@@ -111,10 +112,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and extra data
-        await checkout.start(
-          { presentationMode: "auto" },
-          createOrderWithExtraData(extraData),
-        );
+        await checkout.start();
       } else {
         console.error("Validation failed");
         showMessage({

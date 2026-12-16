@@ -37,6 +37,7 @@ function configureMercadoPagoPayment(sdkInstance) {
     // Create Mercado Pago checkout session
     const mercadopagoCheckout =
       sdkInstance.createMercadoPagoOneTimePaymentSession({
+        createOrder: () => createOrderWithExtraData(validateExtraFields()),
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -103,7 +104,7 @@ function configureButtonHandler(checkout) {
       console.log("Validating payment fields...");
 
       // Validate extra fields (tax info) first
-      const extraData = validateExtraFields();
+      validateExtraFields();
 
       // Validate the payment fields
       const isValid = await checkout.validate();
@@ -112,10 +113,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and tax info
-        await checkout.start(
-          { presentationMode: "auto" },
-          createOrderWithExtraData(extraData),
-        );
+        await checkout.start();
       } else {
         console.error("Validation failed");
         showMessage({

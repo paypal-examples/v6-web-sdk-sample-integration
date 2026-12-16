@@ -57,6 +57,7 @@ async function onPayPalWebSdkLoaded() {
 }
 
 const paymentSessionOptions = {
+  createOrder,
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -95,13 +96,7 @@ async function configurePayPalButton(sdkInstance) {
 
   paypalButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paypalPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -128,13 +123,7 @@ async function configurePayLaterButton(
 
   paylaterButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paylaterPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paylaterPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",
@@ -160,13 +149,7 @@ async function configurePayPalCreditButton(
 
   paypalCreditButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrder();
-      await paypalCreditPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalCreditPaymentSession.start();
     } catch (error) {
       renderAlert({
         type: "danger",

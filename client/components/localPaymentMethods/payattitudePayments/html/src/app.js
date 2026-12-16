@@ -36,6 +36,7 @@ function configurePayattitudePayment(sdkInstance) {
   try {
     // Create Payattitude checkout session
     const checkout = sdkInstance.createPayattitudeOneTimePaymentSession({
+      createOrder: () => createOrderWithPhone(validatePhoneFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -102,7 +103,7 @@ function configureButtonHandler(checkout) {
       console.log("Validating payment fields...");
 
       // Validate phone fields first
-      const phoneData = validatePhoneFields();
+      validatePhoneFields();
 
       // Validate the payment fields (name and email)
       const isValid = await checkout.validate();
@@ -111,10 +112,7 @@ function configureButtonHandler(checkout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode and phone data
-        await checkout.start(
-          { presentationMode: "auto" },
-          createOrderWithPhone(phoneData),
-        );
+        await checkout.start();
       } else {
         console.error("Validation failed");
         showMessage({

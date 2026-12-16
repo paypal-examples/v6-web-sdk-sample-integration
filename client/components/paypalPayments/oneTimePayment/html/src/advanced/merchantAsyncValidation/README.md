@@ -37,21 +37,28 @@ paypalButton.addEventListener("click", async () => {
 
 ```javascript
 // ✅ This approach preserves user activation
+const paymentSessionOptions = {
+  async createOrder() {
+    // Runs after start() has already opened the popup
+    await performLengthyValidation();
+    const { id } = await createOrderRequest();
+    return { orderId: id };
+  },
+  // ...onApprove, onCancel, onError
+};
+
 paypalButton.addEventListener("click", async () => {
-  // Start the payment session immediately with a promise
-  await paypalPaymentSession.start(
-    { presentationMode: "auto" },
-    validateAndCreateOrder(), // Pass validation and order creation as a promise
-  );
+  // Start the payment session immediately; the SDK calls createOrder() for you
+  await paypalPaymentSession.start();
 });
 ```
 
 ## How This Example Works
 
 1. **Immediate Popup Opening**: When the user clicks the PayPal button, the SDK immediately opens a popup window (or modal) using the fresh user activation
-2. **Loading Screen**: While the popup is open on an `about:blank` page, a loading screen is displayed to the user. Merchants can optionally improve this loading experience by passing in a `loadingScreen` start option with a label code to display some text while the validation/creation promise resolves.
-3. **Background Processing**: The validation / order creation promise runs in the background while the popup remains open
-4. **Promise Resolution**: Once validation / order creation completes, the SDK redirects the popup to PayPal's checkout flow
+2. **Loading Screen**: While the popup is open on an `about:blank` page, a loading screen is displayed to the user. Merchants can optionally improve this loading experience by passing in a `loadingScreen` start option with a label code to display some text while the `createOrder` callback resolves.
+3. **Background Processing**: The SDK calls your `createOrder` callback, which runs validation and order creation while the popup remains open
+4. **Callback Resolution**: Once the `createOrder` callback resolves, the SDK redirects the popup to PayPal's checkout flow
 
 ## Testing the Example
 
@@ -65,23 +72,21 @@ This example includes controls to simulate different validation scenarios:
 The key pattern demonstrated here is:
 
 ```javascript
-async function validateAndCreateOrder() {
-  // Your custom validation logic that will throw an error if validation fails
-  await runAsyncValidation();
-  // PayPal order creation
-  const createOrderResult = await createOrder();
-
-  return createOrderResult;
-}
-
-// Pass the promise to .start() instead of awaiting it first
-await paypalPaymentSession.start(
-  {
-    presentationMode: "auto",
-    loadingScreen: { label: "connecting" },
+const paymentSessionOptions = {
+  async createOrder() {
+    // Your custom validation logic that will throw an error if validation fails
+    await runAsyncValidation();
+    // PayPal order creation
+    return createOrder();
   },
-  validateAndCreateOrder(), // Promise, not awaited result
-);
+  // ...onApprove, onCancel, onError
+};
+
+// Call start() directly from the click handler, without awaiting anything first
+await paypalPaymentSession.start({
+  presentationMode: "auto",
+  loadingScreen: { label: "connecting" },
+});
 ```
 
 This pattern ensures:

@@ -61,6 +61,7 @@ async function onPayPalWebSdkLoaded() {
 async function configureOxxopayPayment(sdkInstance, currencyCode) {
   // Create OxxoPay payment session
   const oxxoCheckout = sdkInstance.createOxxopayOneTimePaymentSession({
+    createOrder: () => createOxxopayOrder(currencyCode, validateExpiryDate()),
     onApprove: handleApprove,
     onCancel: handleCancel,
     onError: handleError,
@@ -90,7 +91,7 @@ async function configureOxxopayPayment(sdkInstance, currencyCode) {
       console.log("Validating payment fields...");
 
       // Validate the additional expiry date field
-      const expiryData = validateExpiryDate();
+      validateExpiryDate();
 
       // Validate the SDK payment fields
       const valid = await oxxoCheckout.validate();
@@ -100,10 +101,7 @@ async function configureOxxopayPayment(sdkInstance, currencyCode) {
 
         // Start payment with popup presentation. The session options are
         // resolved once the order is created, supplying the expiry date.
-        await oxxoCheckout.start(
-          { presentationMode: "auto" },
-          createOxxopayOrder(currencyCode, expiryData),
-        );
+        await oxxoCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

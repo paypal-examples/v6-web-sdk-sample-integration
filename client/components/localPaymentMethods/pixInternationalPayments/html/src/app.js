@@ -36,6 +36,7 @@ function configurePixInternationalPayment(sdkInstance) {
   try {
     const pixInternationalCheckout =
       sdkInstance.createPixInternationalOneTimePaymentSession({
+        createOrder: () => createOrderWithTaxInfo(validateTaxInfo()),
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -94,14 +95,11 @@ function configureButtonHandler(pixInternationalCheckout) {
 
   pixInternationalButton.addEventListener("click", async () => {
     try {
-      const taxInfo = validateTaxInfo();
+      validateTaxInfo();
       const isValid = await pixInternationalCheckout.validate();
 
       if (isValid) {
-        await pixInternationalCheckout.start(
-          { presentationMode: "auto" },
-          createOrderWithTaxInfo(taxInfo),
-        );
+        await pixInternationalCheckout.start();
       } else {
         showMessage({
           text: "Please fill in all required fields correctly.",

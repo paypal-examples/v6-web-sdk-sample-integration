@@ -36,6 +36,7 @@ function configureZipPayment(sdkInstance) {
   try {
     // Create Zip checkout session
     const zipCheckout = sdkInstance.createZipOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(zipCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await zipCheckout.start({ presentationMode: "auto" }, createOrder());
+        await zipCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

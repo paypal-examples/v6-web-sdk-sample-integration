@@ -78,13 +78,7 @@ function configurePayPalButton({
 
   paypalButton?.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrderApiCall();
-      await paypalPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {
@@ -118,13 +112,7 @@ function setupPayLaterButton({
 
   paylaterButton?.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrderApiCall();
-      await paylaterPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paylaterPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {
@@ -157,13 +145,7 @@ function setupPayPalCreditButton({
 
   paypalCreditButton.addEventListener("click", async () => {
     try {
-      // get the promise reference by invoking createOrder()
-      // do not await this async function since it can cause transient activation issues
-      const createOrderPromise = createOrderApiCall();
-      await paypalCreditPaymentSession.start(
-        { presentationMode: "auto" },
-        createOrderPromise,
-      );
+      await paypalCreditPaymentSession.start();
 
       renderAlert({ type: "info", message: "Order successfully created" });
     } catch (error) {
@@ -174,6 +156,7 @@ function setupPayPalCreditButton({
 
 function getSharedPaymentSessionOptions() {
   return {
+    createOrder: createOrderApiCall,
     async onApprove(data: OnApproveDataOneTimePayments) {
       console.log("onApprove", data);
       const orderData = await captureOrderApiCall({

@@ -36,6 +36,7 @@ function configureEpsPayment(sdkInstance) {
   try {
     // Create EPS checkout session
     const epsCheckout = sdkInstance.createEpsOneTimePaymentSession({
+      createOrder,
       onApprove: handleApprove,
       onCancel: handleCancel,
       onError: handleError,
@@ -90,7 +91,7 @@ function configureButtonHandler(epsCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await epsCheckout.start({ presentationMode: "auto" }, createOrder());
+        await epsCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({

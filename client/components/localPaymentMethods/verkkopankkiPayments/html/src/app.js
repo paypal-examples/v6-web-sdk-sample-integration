@@ -37,6 +37,7 @@ function configureVerkkopankkiPayment(sdkInstance) {
     // Create Verkkopankki checkout session
     const verkkopankkiCheckout =
       sdkInstance.createVerkkopankkiOneTimePaymentSession({
+        createOrder,
         onApprove: handleApprove,
         onCancel: handleCancel,
         onError: handleError,
@@ -107,10 +108,7 @@ function configureButtonHandler(verkkopankkiCheckout) {
         console.log("Validation successful, starting payment flow...");
 
         // Start payment flow with popup mode
-        await verkkopankkiCheckout.start(
-          { presentationMode: "auto" },
-          createOrder(),
-        );
+        await verkkopankkiCheckout.start();
       } else {
         console.error("Validation failed");
         showMessage({
