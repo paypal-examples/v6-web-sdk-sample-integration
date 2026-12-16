@@ -9,7 +9,7 @@ import {
   type OnCancelDataSavePayments,
   PayPalSavePaymentButton,
   PayPalCreditSavePaymentButton,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 import PaymentModal from "../components/PaymentModal";
 import type { ModalType, ModalContent } from "../types";
 import { createVaultToken } from "../utils";

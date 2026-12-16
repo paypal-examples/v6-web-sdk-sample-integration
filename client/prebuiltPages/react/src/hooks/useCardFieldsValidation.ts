@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { EventPayload, FieldState } from "@paypal/react-paypal-js/sdk-v6";
+import type { EventPayload, FieldState } from "@paypal/react-paypal-js";
 
 export type CardFieldName = "number" | "cvv" | "expiry" | "name";
 export type FieldsState = Record<Exclude<CardFieldName, "name">, FieldState> & {
