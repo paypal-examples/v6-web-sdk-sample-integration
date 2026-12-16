@@ -5,8 +5,8 @@ import {
   PayPalCardNumberField,
   usePayPalCardFields,
   usePayPalCardFieldsOneTimePaymentSession,
-} from "@paypal/react-paypal-js/sdk-v6";
-import type { MerchantStyleObject } from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
+import type { MerchantStyleObject } from "@paypal/react-paypal-js";
 import { useEffect } from "react";
 import { captureOrder, createOrder } from "../../../utils";
 import { ModalType, ProductItem } from "../../../types";

@@ -226,7 +226,7 @@ Each payment button uses a specialized hook to create a payment session:
 import {
   usePayPalOneTimePaymentSession,
   type UsePayPalOneTimePaymentSessionProps,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 
 const PayPalButton = (props: UsePayPalOneTimePaymentSessionProps) => {
   const { handleClick } = usePayPalOneTimePaymentSession(props);
@@ -254,7 +254,7 @@ import {
   PayPalCardExpiryField,
   PayPalCardCvvField,
   usePayPalCardFieldsOneTimePaymentSession,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 import { useEffect } from "react";
 
 const CardFieldsPayment = () => {

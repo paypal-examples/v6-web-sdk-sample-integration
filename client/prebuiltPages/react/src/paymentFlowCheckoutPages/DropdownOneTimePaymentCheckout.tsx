@@ -13,7 +13,7 @@ import {
   type OnErrorData,
   type OnCompleteData,
   type OnCancelDataOneTimePayments,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 import BaseCheckout from "../pages/BaseCheckout";
 import PaymentMethodDropdown, {
   type PaymentMethodOption,

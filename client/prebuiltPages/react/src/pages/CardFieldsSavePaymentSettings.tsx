@@ -4,7 +4,7 @@ import {
   useEligibleMethods,
   INSTANCE_LOADING_STATE,
   PayPalCardFieldsProvider,
-} from "@paypal/react-paypal-js/sdk-v6";
+} from "@paypal/react-paypal-js";
 import PaymentModal from "../components/PaymentModal";
 import type { ModalType, ModalContent } from "../types";
 import PayPalCardFieldsSavePayment from "../payments/savePayment/components/PayPalCardFieldsSavePayment";

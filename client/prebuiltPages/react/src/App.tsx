@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Link, HashRouter } from "react-router-dom";
-import { PayPalProvider } from "@paypal/react-paypal-js/sdk-v6";
+import { PayPalProvider } from "@paypal/react-paypal-js";
 import { ErrorBoundary, FallbackProps } from "react-error-boundary";
 
 import { getBrowserSafeClientId } from "./utils";
