@@ -19,31 +19,31 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "@dotenvx/dotenvx": "^2.23.0",
+    "@dotenvx/dotenvx": "^2.38.2",
     "@paypal/paypal-server-sdk": "^2.5.0",
     "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "zod": "^4.6.6"
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@flydotio/dockerfile": "^0.7.10",
-    "@ngrok/ngrok": "^1.7.0",
+    "@flydotio/dockerfile": "^0.7.16",
+    "@ngrok/ngrok": "^1.8.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.5.0",
+    "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "@types/supertest": "^7.2.1",
-    "eslint": "^10.10.0",
-    "eslint-plugin-unicorn": "^65.0.0",
-    "globals": "^17.12.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-unicorn": "^81.0.2",
+    "globals": "^17.15.0",
     "jiti": "^2.7.0",
-    "prettier": "^3.9.6",
-    "semver": "^7.8.5",
-    "supertest": "^7.2.2",
-    "tsx": "^4.23.13",
+    "prettier": "^3.10.3",
+    "semver": "^7.8.6",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.70.0",
-    "vitest": "^5.0.0"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,9 +1,9 @@
 // simulates a product database table to help with calculating order amounts
-export interface Product {
+export type Product = {
   sku: string;
   name: string;
   price: string;
-}
+};
 
 export const PRODUCT_CATALOG: Record<string, Product> = {
   "1blwyeo8": {

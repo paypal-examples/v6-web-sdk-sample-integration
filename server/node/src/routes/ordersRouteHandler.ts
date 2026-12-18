@@ -19,19 +19,32 @@ import { getAllProducts, getProduct } from "../productCatalog";
 
 const ordersController = new OrdersController(client);
 
+const allProducts = getAllProducts();
+const allSkus = allProducts.map(({ sku }) => sku);
+const CartItemSchema = z.object({
+  sku: z.enum(allSkus),
+  quantity: z.number().int().positive().min(1).max(10),
+});
+const defaultCart = [
+  { sku: allProducts[0].sku, quantity: 2 },
+  { sku: allProducts[1].sku, quantity: 1 },
+];
+
+const OrderIdParametersSchema = z.object({ orderId: z.string() });
+
+type Item = {
+  sku: string;
+  name: string;
+  quantity: string;
+  unitAmount: {
+    currencyCode: string;
+    value: string;
+  };
+};
+
 const OneTimePaymentSchema = z
   .object({
-    cart: z
-      .array(
-        z.object({
-          sku: z.enum(getAllProducts().map(({ sku }) => sku)),
-          quantity: z.number().int().positive().min(1).max(10),
-        }),
-      )
-      .default([
-        { sku: getAllProducts()[0].sku, quantity: 2 },
-        { sku: getAllProducts()[1].sku, quantity: 1 },
-      ]),
+    cart: z.array(CartItemSchema).default(defaultCart),
     intent: z
       .enum(CheckoutPaymentIntent)
       .default(CheckoutPaymentIntent.Capture),
@@ -57,16 +70,6 @@ function calculateCartAmount(
   cart: { sku: string; quantity: number }[],
   currencyCode: string,
 ) {
-  type Item = {
-    sku: string;
-    name: string;
-    quantity: string;
-    unitAmount: {
-      currencyCode: string;
-      value: string;
-    };
-  };
-
   const items: Item[] = [];
   let totalAmount = 0;
 
@@ -520,11 +523,7 @@ export async function getOrderRouteHandler(
   request: Request,
   response: Response,
 ) {
-  const schema = z.object({
-    orderId: z.string(),
-  });
-
-  const { orderId } = schema.parse(request.params);
+  const { orderId } = OrderIdParametersSchema.parse(request.params);
 
   const { result, statusCode } = await ordersController.getOrder({
     id: orderId,
@@ -552,11 +551,7 @@ export async function captureOrderRouteHandler(
   request: Request,
   response: Response,
 ) {
-  const schema = z.object({
-    orderId: z.string(),
-  });
-
-  const { orderId } = schema.parse(request.params);
+  const { orderId } = OrderIdParametersSchema.parse(request.params);
 
   const { result, statusCode } = await ordersController.captureOrder({
     id: orderId,
@@ -572,14 +567,14 @@ export async function captureOrderRouteHandler(
 }
 
 /**
- * Persists the buyer's authorization (consent) record to comply with NACHA.
- *
- * PayPal does not store the authorization on your behalf, so you must store it
- * for every ACH transaction. Storage is hosted by the merchant. This demo just
- * logs the record to the console.
- *
- * @param authorizationRecord - The consent record to persist
- */
+Persists the buyer's authorization (consent) record to comply with NACHA.
+
+PayPal does not store the authorization on your behalf, so you must store it
+for every ACH transaction. Storage is hosted by the merchant. This demo just
+logs the record to the console.
+
+@param authorizationRecord - The consent record to persist
+*/
 async function storeConsent(authorizationRecord: Record<string, unknown>) {
   console.log(
     "Storing ACH authorization (consent) record for NACHA compliance:",
@@ -588,18 +583,18 @@ async function storeConsent(authorizationRecord: Record<string, unknown>) {
 }
 
 /**
- * Single endpoint for the ACH wallet flow: retrieves the order details, stores
- * the buyer's authorization (consent) record for NACHA compliance, then captures
- * the payment. The order status must be APPROVED before you capture.
- *
- * @param request - Express request; `params.orderId` is the approved order ID
- * @param response - Express response
- */
+Single endpoint for the ACH wallet flow: retrieves the order details, stores
+the buyer's authorization (consent) record for NACHA compliance, then captures
+the payment. The order status must be APPROVED before you capture.
+
+@param request - Express request; `params.orderId` is the approved order ID
+@param response - Express response
+*/
 export async function captureAchWalletOrderRouteHandler(
   request: Request,
   response: Response,
 ) {
-  const { orderId } = z.object({ orderId: z.string() }).parse(request.params);
+  const { orderId } = OrderIdParametersSchema.parse(request.params);
 
   // 1. Retrieve order details to build the NACHA authorization record.
   const { result: orderDetails, statusCode: getStatusCode } =

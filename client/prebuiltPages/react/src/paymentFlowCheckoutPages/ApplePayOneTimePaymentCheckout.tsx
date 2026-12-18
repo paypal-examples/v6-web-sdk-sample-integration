@@ -10,6 +10,19 @@ import BaseCheckout from "../pages/BaseCheckout";
 import type { ModalType, ModalContent, ProductItem } from "../types";
 import { captureOrder, createOrder } from "../utils";
 
+/** True if this browser supports Apple Pay and the user can make payments. */
+const canMakeApplePayPayments = (): boolean => {
+  try {
+    return (
+      typeof ApplePaySession !== "undefined" &&
+      ApplePaySession.canMakePayments()
+    );
+  } catch {
+    // canMakePayments() throws in insecure contexts or restricted iframes
+    return false;
+  }
+};
+
 /**
  * Checkout page for Apple Pay one-time payments.
  *
@@ -89,16 +102,7 @@ const ApplePayOneTimePaymentCheckout = () => {
   const isLoading = loadingStatus === INSTANCE_LOADING_STATE.PENDING;
   const isHttps =
     typeof window !== "undefined" && window.location.protocol === "https:";
-  let isApplePayAvailable = false;
-  try {
-    isApplePayAvailable =
-      typeof window !== "undefined" &&
-      typeof ApplePaySession !== "undefined" &&
-      ApplePaySession.canMakePayments() &&
-      isHttps;
-  } catch {
-    isApplePayAvailable = false;
-  }
+  const isApplePayAvailable = isHttps && canMakeApplePayPayments();
 
   const handleModalClose = () => {
     setModalState(null);

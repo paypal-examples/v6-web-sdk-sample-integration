@@ -1,13 +1,18 @@
+import { z } from "zod/v4";
 import { getFullScopeAccessToken } from "./authorization";
 import { CustomApiError } from "./customApiError";
 import { BASE_URL } from "./constants";
 
-type CreateSubscriptionProductOptions = {
-  name: string;
-  description: string;
-  type: string;
-  category: string;
-};
+const CreateSubscriptionProductOptionsSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  type: z.string(),
+  category: z.string(),
+});
+
+type CreateSubscriptionProductOptions = z.infer<
+  typeof CreateSubscriptionProductOptionsSchema
+>;
 
 type CreateSubscriptionProductSuccessResponse = {
   id: string;
@@ -27,6 +32,7 @@ export async function createSubscriptionProduct(
   productDetails: CreateSubscriptionProductOptions,
 ) {
   const accessToken = await getFullScopeAccessToken();
+  const data = CreateSubscriptionProductOptionsSchema.parse(productDetails);
 
   const response = await fetch(`${BASE_URL}/v1/catalogs/products`, {
     method: "POST",
@@ -34,15 +40,16 @@ export async function createSubscriptionProduct(
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify(productDetails),
+    body: JSON.stringify(data),
   });
 
   const result = await response.json();
 
   if (!response.ok) {
-    const { message } = result as CreateSubscriptionProductErrorResponse;
+    const { message = "Failed to create subscription product" } =
+      result as CreateSubscriptionProductErrorResponse;
     throw new CustomApiError({
-      message: message,
+      message,
       statusCode: response.status,
       result,
     });

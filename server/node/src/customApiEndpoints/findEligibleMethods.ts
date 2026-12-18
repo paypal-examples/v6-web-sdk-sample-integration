@@ -15,6 +15,11 @@ const PurchaseUnitSchema = z.object({
     .optional(),
 });
 
+const PaymentSourceConstraintSchema = z.object({
+  constraint_type: z.enum(["INCLUDE", "EXCLUDE"]),
+  payment_sources: z.array(z.string()),
+});
+
 const FindEligibleMethodsRequestSchema = z.object({
   customer: z
     .object({
@@ -32,12 +37,7 @@ const FindEligibleMethodsRequestSchema = z.object({
           "VAULT_WITH_PAYMENT",
         ])
         .optional(),
-      payment_source_constraint: z
-        .object({
-          constraint_type: z.enum(["INCLUDE", "EXCLUDE"]),
-          payment_sources: z.array(z.string()),
-        })
-        .optional(),
+      payment_source_constraint: PaymentSourceConstraintSchema.optional(),
     })
     .optional(),
 });
@@ -89,9 +89,10 @@ export async function findEligibleMethods({
   const result = await response.json();
 
   if (!response.ok) {
-    const { message } = result as FindEligibleMethodsErrorResponse;
+    const { message = "Failed to find eligible methods" } =
+      result as FindEligibleMethodsErrorResponse;
     throw new CustomApiError({
-      message: message || "Failed to find eligible methods",
+      message,
       statusCode: response.status,
       result,
     });
