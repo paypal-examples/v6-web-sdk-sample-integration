@@ -36,9 +36,10 @@ export async function getFullScopeAccessToken() {
   const result = await response.json();
 
   if (!response.ok) {
-    const { error_description } = result as AuthTokenErrorResponse;
+    const { error_description = "Failed to create full scope access token" } =
+      result as AuthTokenErrorResponse;
     throw new CustomApiError({
-      message: error_description || "Failed to create full scope access token",
+      message: error_description,
       statusCode: response.status,
       result,
     });

@@ -1,4 +1,5 @@
 import { OAuthAuthorizationController } from "@paypal/paypal-server-sdk";
+import { z } from "zod/v4";
 import type { Request, Response } from "express";
 
 import { client } from "../paypalServerSdkClient";
@@ -8,6 +9,20 @@ const { DOMAINS, PAYPAL_SANDBOX_CLIENT_ID, PAYPAL_SANDBOX_CLIENT_SECRET } =
 
 const oAuthAuthorizationController = new OAuthAuthorizationController(client);
 
+const ClientTokenQuerySchema = z.object({
+  targetCustomerId: z.string().optional(),
+  vaultId: z.string().optional(),
+});
+
+// the OAuthToken interface is too general
+// this type is specific to the "client_token" response type
+type ClientToken = {
+  accessToken: string;
+  expiresIn: number;
+  scope: string;
+  tokenType: string;
+};
+
 export async function clientTokenRouteHandler(
   request: Request,
   response: Response,
@@ -16,9 +31,11 @@ export async function clientTokenRouteHandler(
     `${PAYPAL_SANDBOX_CLIENT_ID}:${PAYPAL_SANDBOX_CLIENT_SECRET}`,
   ).toString("base64");
 
-  const { targetCustomerId, vaultId } = request.query;
+  const { targetCustomerId, vaultId } = ClientTokenQuerySchema.parse(
+    request.query,
+  );
   let claimKey = "vault_id";
-  if (vaultId && typeof vaultId === "string" && vaultId.startsWith("B-")) {
+  if (vaultId?.startsWith("B-")) {
     claimKey = "billing_agreement_id";
   }
 
@@ -27,12 +44,8 @@ export async function clientTokenRouteHandler(
     // the Fastlane component requires this domains[] parameter
     ...(DOMAINS && { "domains[]": DOMAINS }),
     // Saved Payment Methods requires either vaultId or targetCustomerId
-    ...(targetCustomerId && typeof targetCustomerId === "string"
-      ? { target_customer_id: targetCustomerId }
-      : {}),
-    ...(vaultId && typeof vaultId === "string"
-      ? { "claims[]": `${claimKey}:${vaultId}` }
-      : {}),
+    ...(targetCustomerId && { target_customer_id: targetCustomerId }),
+    ...(vaultId && { "claims[]": `${claimKey}:${vaultId}` }),
   };
 
   const { result, statusCode } =
@@ -42,15 +55,6 @@ export async function clientTokenRouteHandler(
       },
       fieldParameters,
     );
-
-  // the OAuthToken interface is too general
-  // this interface is specific to the "client_token" response type
-  interface ClientToken {
-    accessToken: string;
-    expiresIn: number;
-    scope: string;
-    tokenType: string;
-  }
 
   const { accessToken, expiresIn, scope, tokenType } = result;
   const transformedResult: ClientToken = {

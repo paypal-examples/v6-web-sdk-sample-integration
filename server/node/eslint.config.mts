@@ -32,4 +32,11 @@ export default defineConfig([
   globalIgnores(["dist/"]),
   tseslint.configs.recommended,
   eslintPluginUnicorn.configs.recommended,
+  {
+    rules: {
+      // Keeping response types at module scope next to the request types
+      // reads better than declaring them inside each function.
+      "unicorn/prefer-smaller-scope": "off",
+    },
+  },
 ]);

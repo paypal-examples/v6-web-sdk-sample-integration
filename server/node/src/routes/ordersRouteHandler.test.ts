@@ -376,12 +376,11 @@ describe("createOrderForSavedPaymentMethodsRouteHandler", () => {
         }),
       }),
     );
+    const bodyWithoutPaymentSource = expect.not.objectContaining({
+      paymentSource: expect.anything(),
+    });
     expect(createOrderMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        body: expect.not.objectContaining({
-          paymentSource: expect.anything(),
-        }),
-      }),
+      expect.objectContaining({ body: bodyWithoutPaymentSource }),
     );
   });
 
