@@ -1,3 +1,11 @@
+/**
+Initializes the PayPal Web SDK for SEPA and sets up the SEPA payment session.
+This function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -17,8 +25,24 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the SEPA one-time payment session with its callbacks and wires up the
+SEPA button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureSepaPayment(sdkInstance) {
   try {
+    /**
+    Called by the SDK when the buyer approves the payment. Captures the order on
+    the merchant server and shows a success message.
+
+    @async
+    @function onApprove
+    @param {{ orderId: string, payerId?: string }} data - The approved order.
+    @returns {Promise<void>}
+    */
     async function onApprove(data) {
       console.log("Payment approved:", data);
 
@@ -38,6 +62,14 @@ function configureSepaPayment(sdkInstance) {
       }
     }
 
+    /**
+    Called by the SDK when the buyer closes the checkout without approving the
+    payment.
+
+    @function onCancel
+    @param {{ orderId?: string }} data - The cancelled order, if any.
+    @returns {void}
+    */
     function onCancel(data) {
       console.log("Payment cancelled:", data);
       renderAlert({
@@ -46,6 +78,14 @@ function configureSepaPayment(sdkInstance) {
       });
     }
 
+    /**
+    Called by the SDK when the session or one of the other callbacks hits an
+    error. Shows an error message to the buyer.
+
+    @function onError
+    @param {Error} error - The error that occurred.
+    @returns {void}
+    */
     function onError(error) {
       console.error("Payment error:", error);
       renderAlert({
@@ -74,6 +114,13 @@ function configureSepaPayment(sdkInstance) {
   }
 }
 
+/**
+Shows the SEPA button. When clicked, validates the payment session and starts
+the payment flow.
+
+@param {object} sepaCheckout - The SEPA payment session.
+@returns {void}
+*/
 function configureButtonHandler(sepaCheckout) {
   const sepaButton = document.querySelector("#sepa-button");
   sepaButton.removeAttribute("hidden");
@@ -112,7 +159,15 @@ function configureButtonHandler(sepaCheckout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the SEPA button and `session.start()`
+runs. Asks the merchant server to create a EUR order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order...");
@@ -150,7 +205,14 @@ async function createOrder() {
   }
 }
 
-// Capture order after approval
+/**
+Asks the merchant server to capture an approved order.
+
+@async
+@param {string} orderId - The id of the approved order.
+@returns {Promise<object>} The capture result.
+@throws {Error} If the order could not be captured.
+*/
 async function captureOrder(orderId) {
   try {
     console.log("Capturing order:", orderId);
@@ -177,11 +239,16 @@ async function captureOrder(orderId) {
   }
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -199,6 +266,12 @@ async function getBrowserSafeClientId() {
   }
 }
 
+/**
+Shows a message in the page's `<alert-component>`.
+
+@param {{ type: "success" | "info" | "warning" | "danger", message: string }} params - The message to show.
+@returns {void}
+*/
 function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
@@ -206,5 +279,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

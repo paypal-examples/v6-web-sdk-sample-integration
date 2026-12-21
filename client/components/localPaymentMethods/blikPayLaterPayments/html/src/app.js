@@ -1,3 +1,18 @@
+/**
+Initializes the PayPal Web SDK, checks whether BLIK Pay Later is eligible, and sets up the BLIK Pay Later payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -31,6 +46,12 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the BLIK Pay Later one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureBlikPayLaterPayment(sdkInstance) {
   try {
     const blikpaylaterCheckout =
@@ -52,6 +73,12 @@ function configureBlikPayLaterPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the BLIK Pay Later payment fields for the buyer and mounts them on the page.
+
+@param {object} blikpaylaterCheckout - The BLIK Pay Later payment session.
+@returns {void}
+*/
 function configurePaymentFields(blikpaylaterCheckout) {
   const fullNameField = blikpaylaterCheckout.createPaymentFields({
     type: "name",
@@ -66,9 +93,15 @@ function configurePaymentFields(blikpaylaterCheckout) {
     },
   });
 
-  document.querySelector("#blikpaylater-full-name").appendChild(fullNameField);
+  document.querySelector("#blikpaylater-full-name").append(fullNameField);
 }
 
+/**
+Shows the BLIK Pay Later button. When the buyer clicks it, validates the payment fields and starts the payment session.
+
+@param {object} blikpaylaterCheckout - The BLIK Pay Later payment session.
+@returns {void}
+*/
 function configureButtonHandler(blikpaylaterCheckout) {
   const blikpaylaterButton = document.querySelector("#blikpaylater-button");
   blikpaylaterButton.removeAttribute("hidden");
@@ -97,6 +130,14 @@ function configureButtonHandler(blikpaylaterCheckout) {
   });
 }
 
+/**
+Called by the SDK when the buyer clicks the BLIK Pay Later button. Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     const response = await fetch(
@@ -127,6 +168,14 @@ async function createOrder() {
   }
 }
 
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   const response = await fetch(`/paypal-api/checkout/orders/${orderId}`, {
     method: "GET",
@@ -140,6 +189,14 @@ async function getOrder(orderId) {
   return response.json();
 }
 
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -160,6 +217,13 @@ async function handleApprove(data) {
   }
 }
 
+/**
+Called by the SDK when the buyer cancels the BLIK Pay Later payment.
+
+@function handleCancel
+@param {object} data - Details about the cancelled payment.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -168,6 +232,13 @@ function handleCancel(data) {
   });
 }
 
+/**
+Called by the SDK when the BLIK Pay Later payment fails with an error.
+
+@function handleError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -176,9 +247,15 @@ function handleError(error) {
   });
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: { "Content-Type": "application/json" },
   });
 
@@ -190,8 +267,14 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

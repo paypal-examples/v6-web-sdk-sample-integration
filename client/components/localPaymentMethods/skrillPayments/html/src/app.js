@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK, checks whether Skrill is eligible for the
+buyer, and sets up the Skrill payment if it is. Called when the SDK script
+loads.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +41,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the Skrill one-time payment session, then sets up its payment fields
+and button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureSkrillPayment(sdkInstance) {
   try {
     // Create Skrill checkout session
@@ -56,6 +72,12 @@ function configureSkrillPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the buyer's payment fields and mounts them into the page.
+
+@param {object} skrillCheckout - The Skrill payment session.
+@returns {void}
+*/
 function configurePaymentFields(skrillCheckout) {
   // Create payment field for full name with optional prefill
   const fullNameField = skrillCheckout.createPaymentFields({
@@ -73,9 +95,16 @@ function configurePaymentFields(skrillCheckout) {
   });
 
   // Mount the field to the container
-  document.querySelector("#skrill-full-name").appendChild(fullNameField);
+  document.querySelector("#skrill-full-name").append(fullNameField);
 }
 
+/**
+Shows the payment button. When the buyer clicks it, validates the payment
+fields and starts the payment session if they are valid.
+
+@param {object} skrillCheckout - The Skrill payment session.
+@returns {void}
+*/
 function configureButtonHandler(skrillCheckout) {
   const skrillButton = document.querySelector("#skrill-button");
   skrillButton.removeAttribute("hidden");
@@ -111,7 +140,15 @@ function configureButtonHandler(skrillCheckout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the button. Asks the merchant server
+to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order for Skrill...");
@@ -146,7 +183,14 @@ async function createOrder() {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the details of an approved order from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -170,7 +214,15 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Loads the order
+details and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -191,7 +243,14 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function handleCancel
+@param {{ orderId?: string }} data - Details of the cancelled checkout.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -200,7 +259,14 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the payment fails. Shows an error message to the
+buyer.
+
+@function handleError
+@param {Error} error - The error reported by the SDK.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -209,11 +275,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -231,9 +302,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message in the page's `#message` element, styled by its type.
+
+@param {{ text: string, type: string }} params - The text to show and its type, such as `"success"` or `"error"`.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

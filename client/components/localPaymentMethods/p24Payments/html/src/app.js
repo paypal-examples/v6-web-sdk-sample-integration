@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK for P24 (Przelewy24), checks whether P24 is
+eligible for the PLN currency, and sets up the P24 payment session if it is.
+This function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +41,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the P24 one-time payment session, renders the payment fields, and
+wires up the P24 button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureP24Payment(sdkInstance) {
   try {
     // Create P24 checkout session
@@ -56,6 +72,12 @@ function configureP24Payment(sdkInstance) {
   }
 }
 
+/**
+Creates the full name and email payment fields and mounts them in the page.
+
+@param {object} p24Checkout - The P24 payment session.
+@returns {void}
+*/
 function configurePaymentFields(p24Checkout) {
   // Create payment field for full name with optional prefill
   const fullNameField = p24Checkout.createPaymentFields({
@@ -88,10 +110,17 @@ function configurePaymentFields(p24Checkout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#p24-full-name").appendChild(fullNameField);
-  document.querySelector("#p24-email").appendChild(emailField);
+  document.querySelector("#p24-full-name").append(fullNameField);
+  document.querySelector("#p24-email").append(emailField);
 }
 
+/**
+Shows the P24 button. When clicked, validates the payment fields and starts
+the payment flow.
+
+@param {object} p24Checkout - The P24 payment session.
+@returns {void}
+*/
 function configureButtonHandler(p24Checkout) {
   const p24Button = document.querySelector("#p24-button");
   p24Button.removeAttribute("hidden");
@@ -125,7 +154,15 @@ function configureButtonHandler(p24Checkout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the P24 button and `session.start()`
+runs. Asks the merchant server to create a PLN order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order...");
@@ -157,7 +194,14 @@ async function createOrder() {
   }
 }
 
-// Capture order after approval
+/**
+Asks the merchant server to capture an approved order.
+
+@async
+@param {string} orderId - The id of the approved order.
+@returns {Promise<object>} The capture result.
+@throws {Error} If the order could not be captured.
+*/
 async function captureOrder(orderId) {
   try {
     console.log("Capturing order:", orderId);
@@ -184,7 +228,15 @@ async function captureOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Captures the order on
+the merchant server and shows a success message.
+
+@async
+@function onApprove
+@param {{ orderId: string, payerId?: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -205,7 +257,14 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function onCancel
+@param {{ orderId?: string }} data - The cancelled order, if any.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -214,7 +273,14 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the session or one of the other callbacks hits an
+error. Shows an error message to the buyer.
+
+@function onError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -223,11 +289,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -245,9 +316,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

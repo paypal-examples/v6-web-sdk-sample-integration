@@ -1,13 +1,19 @@
 /**
- * Paysera One-Time Payment Integration
- *
- * This module handles Paysera payment processing using PayPal's v6 Web SDK.
- * Paysera requires full name and email fields and uses popup-based payment confirmation.
- */
+Paysera One-Time Payment Integration
+
+This module handles Paysera payment processing using PayPal's v6 Web SDK.
+Paysera requires full name and email fields and uses popup-based payment confirmation.
+*/
 
 /**
- * Main setup function called when PayPal SDK is loaded
- */
+Initializes the PayPal Web SDK for Paysera, checks whether Paysera is eligible
+for the EUR currency, and sets up the Paysera payment flow if it is. This
+function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // Fetch browser-safe client ID from server
@@ -53,10 +59,15 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Creates an order for Paysera payment
- * @param {string} currencyCode - Currency code (EUR)
- * @returns {Promise<{id: string}>} Order object with ID
- */
+Called by the SDK when the buyer clicks the Paysera button. Asks the merchant
+server to create an order in the given currency.
+
+@async
+@function createOrder
+@param {string} currencyCode - The currency code, EUR.
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder(currencyCode) {
   try {
     const response = await fetch(
@@ -89,10 +100,13 @@ async function createOrder(currencyCode) {
 }
 
 /**
- * Fetches order details from server
- * @param {string} orderId - Order ID
- * @returns {Promise<Object>} Order details
- */
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     const response = await fetch(`/paypal-api/checkout/orders/${orderId}`);
@@ -109,14 +123,27 @@ async function getOrder(orderId) {
 }
 
 /**
- * Sets up Paysera payment fields and handlers
- * @param {Object} sdkInstance - PayPal SDK instance
- * @param {string} currencyCode - Currency code
- */
+Creates the Paysera one-time payment session, renders the payment fields, and
+wires up the Paysera button.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {string} currencyCode - The currency code, EUR.
+@returns {Promise<void>}
+*/
 async function configurePayseraPayment(sdkInstance, currencyCode) {
   // Create Paysera payment session
   const payseraCheckout = sdkInstance.createPayseraOneTimePaymentSession({
     createOrder: () => createOrder(currencyCode),
+    /**
+    Called by the SDK when the buyer approves the payment. Fetches the order
+    details and shows a success message.
+
+    @async
+    @function onApprove
+    @param {{ orderId: string, payerId?: string }} data - The approved order.
+    @returns {Promise<void>}
+    */
     onApprove: async (data) => {
       console.log("Payment approved:", data);
 
@@ -136,6 +163,14 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
         });
       }
     },
+    /**
+    Called by the SDK when the buyer closes the checkout without approving the
+    payment.
+
+    @function onCancel
+    @param {{ orderId?: string }} data - The cancelled order, if any.
+    @returns {void}
+    */
     onCancel: (data) => {
       console.log("Payment cancelled:", data);
       showMessage({
@@ -143,6 +178,14 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
         type: "error",
       });
     },
+    /**
+    Called by the SDK when the session or one of the other callbacks hits an
+    error. Shows an error message to the buyer.
+
+    @function onError
+    @param {Error} error - The error that occurred.
+    @returns {void}
+    */
     onError: (error) => {
       console.error("Payment error:", error);
       showMessage({
@@ -158,7 +201,7 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
   });
 
   const fullnameContainer = document.querySelector("#paysera-full-name");
-  fullnameContainer.appendChild(fullnameField);
+  fullnameContainer.append(fullnameField);
 
   // Create and render email field
   const emailField = payseraCheckout.createPaymentFields({
@@ -166,7 +209,7 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
   });
 
   const emailContainer = document.querySelector("#paysera-email");
-  emailContainer.appendChild(emailField);
+  emailContainer.append(emailField);
 
   // Setup button click handler
   const payseraButton = document.querySelector("#paysera-button");
@@ -203,13 +246,13 @@ async function configurePayseraPayment(sdkInstance, currencyCode) {
 }
 
 /**
- * Display message to user
- * @param {Object} params - Message parameters
- * @param {string} params.text - Message text
- * @param {string} params.type - Message type (success/error)
- */
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

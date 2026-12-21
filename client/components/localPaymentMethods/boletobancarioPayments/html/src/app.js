@@ -1,13 +1,25 @@
 /**
- * Boleto Bancario One-Time Payment Integration
- *
- * This module handles Boleto Bancario payment processing using PayPal's v6 Web SDK.
- * Boleto Bancario requires full name and email fields and uses popup-based payment confirmation.
- */
+Boleto Bancario One-Time Payment Integration
+
+This module handles Boleto Bancario payment processing using PayPal's v6 Web SDK.
+Boleto Bancario requires full name and email fields and uses popup-based payment confirmation.
+*/
 
 /**
- * Main setup function called when PayPal SDK is loaded
- */
+Initializes the PayPal Web SDK, checks whether Boleto Bancario is eligible, and sets up the Boleto Bancario payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // Fetch browser-safe client ID from server
@@ -53,10 +65,13 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Fetches order details from server
- * @param {string} orderId - Order ID
- * @returns {Promise<Object>} Order details
- */
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -81,16 +96,33 @@ async function getOrder(orderId) {
 }
 
 /**
- * Sets up Boleto Bancario payment fields and handlers
- * @param {Object} sdkInstance - PayPal SDK instance
- * @param {string} currencyCode - Currency code
- */
+Creates the Boleto Bancario one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {string} currencyCode - The currency code of the order.
+@returns {Promise<void>}
+*/
 async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
   // Create Boleto Bancario payment session
   const boletobancarioCheckout =
     sdkInstance.createBoletobancarioOneTimePaymentSession({
+      /**
+      Called by the SDK when the buyer clicks the Boleto Bancario button. Creates the order with the buyer's details attached.
+
+      @function createOrder
+      @returns {Promise<object>} The newly created order.
+      */
       createOrder: () =>
         createBoletobancarioOrder(currencyCode, validateBillingAddress()),
+      /**
+      Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+      @async
+      @function onApprove
+      @param {{ orderId: string }} data - The approved order.
+      @returns {Promise<void>}
+      */
       onApprove: async (data) => {
         console.log("Payment approved:", data);
 
@@ -110,6 +142,13 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
           });
         }
       },
+      /**
+      Called by the SDK when the buyer cancels the Boleto Bancario payment.
+
+      @function onCancel
+      @param {object} data - Details about the cancelled payment.
+      @returns {void}
+      */
       onCancel: (data) => {
         console.log("Payment cancelled:", data);
         showMessage({
@@ -117,6 +156,13 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
           type: "error",
         });
       },
+      /**
+      Called by the SDK when the Boleto Bancario payment fails with an error.
+
+      @function onError
+      @param {Error} error - The error that occurred.
+      @returns {void}
+      */
       onError: (error) => {
         console.error("Payment error:", error);
         showMessage({
@@ -132,7 +178,7 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
   });
 
   const fullnameContainer = document.querySelector("#boletobancario-full-name");
-  fullnameContainer.appendChild(fullnameField);
+  fullnameContainer.append(fullnameField);
 
   // Create and render email field
   const emailField = boletobancarioCheckout.createPaymentFields({
@@ -140,7 +186,7 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
   });
 
   const emailContainer = document.querySelector("#boletobancario-email");
-  emailContainer.appendChild(emailField);
+  emailContainer.append(emailField);
 
   // Show the additional information fields
   document.querySelector("#custom-fields").removeAttribute("hidden");
@@ -184,10 +230,11 @@ async function configureBoletobancarioPayment(sdkInstance, currencyCode) {
 }
 
 /**
- * Validates billing address and additional information
- * @returns {Object} Billing data
- * @throws {Error} If validation fails
- */
+Checks that the buyer entered the billing address and tax details.
+
+@returns {{ addressLine1: string, addressLine2: string, adminArea1: string, adminArea2: string, postalCode: string, countryCode: string, taxId: string, taxIdType: string, expiryDate: string }} The trimmed values.
+@throws {Error} If a field is empty.
+*/
 function validateBillingAddress() {
   const addressLine1 = document.querySelector("#address-line-1").value.trim();
   const addressLine2 = document.querySelector("#address-line-2").value.trim();
@@ -229,11 +276,14 @@ function validateBillingAddress() {
 }
 
 /**
- * Creates an order for Boleto Bancario payment with billing data
- * @param {string} currencyCode - Currency code (BRL)
- * @param {Object} billingData - Billing address and tax information
- * @returns {Promise<Object>} Order session options
- */
+Creates the order for the Boleto Bancario payment with the billing address and tax information attached. Used as the createOrder callback of the payment session.
+
+@async
+@param {string} currencyCode - The currency code of the order.
+@param {object} billingData - The values returned by `validateBillingAddress()`.
+@returns {Promise<{ orderId: string, billingAddress: object, taxInfo: object, expiryDate: string }>} The id of the new order and the billing data.
+@throws {Error} If the order could not be created.
+*/
 async function createBoletobancarioOrder(currencyCode, billingData) {
   try {
     console.log("Creating PayPal order for Boleto Bancario...");
@@ -285,12 +335,15 @@ async function createBoletobancarioOrder(currencyCode, billingData) {
 }
 
 /**
- * Get client id from server
- */
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -309,13 +362,13 @@ async function getBrowserSafeClientId() {
 }
 
 /**
- * Display message to user
- * @param {Object} params - Message parameters
- * @param {string} params.text - Message text
- * @param {string} params.type - Message type (success/error)
- */
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK, checks whether Google Pay is available, and
+renders the Google Pay button when the buyer can pay with Google Pay. This
+function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -33,8 +42,16 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Builds the transaction info for the Google Pay payment request. The subtotal
+and tax are derived from the purchase amount, which is shown as the total.
+
+@param {string} purchaseAmount - The total amount, for example "10.00".
+@param {string} countryCode - The country code from the Google Pay config.
+@returns {object} The `transactionInfo` for the payment data request.
+*/
 function getGoogleTransactionInfo(purchaseAmount, countryCode) {
-  const totalAmount = parseFloat(purchaseAmount);
+  const totalAmount = Number(purchaseAmount);
   const subtotal = (totalAmount * 0.9).toFixed(2);
   const tax = (totalAmount * 0.1).toFixed(2);
 
@@ -59,6 +76,14 @@ function getGoogleTransactionInfo(purchaseAmount, countryCode) {
   };
 }
 
+/**
+Builds the Google Pay payment data request from the config returned by the SDK.
+
+@async
+@param {string} purchaseAmount - The total amount, for example "10.00".
+@param {object} googlePayConfig - The config from `googlePaySession.formatConfigForPaymentRequest()`.
+@returns {Promise<object>} The payment data request for `paymentsClient.loadPaymentData()`.
+*/
 async function getGooglePaymentDataRequest(purchaseAmount, googlePayConfig) {
   const {
     allowedPaymentMethods,
@@ -86,6 +111,18 @@ async function getGooglePaymentDataRequest(purchaseAmount, googlePayConfig) {
   return paymentDataRequest;
 }
 
+/**
+Called by Google Pay after the buyer authorizes the payment. Creates the order,
+confirms it with the Google Pay payment data, and captures it when no more
+buyer action is required.
+
+@async
+@function onPaymentAuthorized
+@param {string} purchaseAmount - The total amount, for example "10.00".
+@param {object} paymentData - The payment data returned by Google Pay.
+@param {object} googlePaySession - The session returned by `sdkInstance.createGooglePayOneTimePaymentSession()`.
+@returns {Promise<{ transactionState: "SUCCESS" | "ERROR", error?: { message: string } }>} The result Google Pay uses to close the sheet.
+*/
 async function onPaymentAuthorized(
   purchaseAmount,
   paymentData,
@@ -101,7 +138,7 @@ async function onPaymentAuthorized(
 
     if (status !== "PAYER_ACTION_REQUIRED") {
       const orderData = await captureOrder({ orderId: id });
-      console.log(JSON.stringify(orderData, null, 2));
+      console.log(JSON.stringify(orderData, undefined, 2));
     }
 
     renderAlert({
@@ -110,8 +147,8 @@ async function onPaymentAuthorized(
     });
 
     return { transactionState: "SUCCESS" };
-  } catch (err) {
-    console.error("Payment authorization error:", err);
+  } catch (error) {
+    console.error("Payment authorization error:", error);
     renderAlert({
       type: "danger",
       message: "Payment authorization error",
@@ -120,12 +157,21 @@ async function onPaymentAuthorized(
     return {
       transactionState: "ERROR",
       error: {
-        message: err.message,
+        message: error.message,
       },
     };
   }
 }
 
+/**
+Loads the Google Pay payment data when the Google Pay button is clicked.
+
+@async
+@param {string} purchaseAmount - The total amount, for example "10.00".
+@param {object} paymentsClient - The `google.payments.api.PaymentsClient` instance.
+@param {object} googlePayConfig - The config from `googlePaySession.formatConfigForPaymentRequest()`.
+@returns {Promise<void>}
+*/
 async function onGooglePayButtonClick(
   purchaseAmount,
   paymentsClient,
@@ -147,6 +193,15 @@ async function onGooglePayButtonClick(
   }
 }
 
+/**
+Creates the Google Pay payment client and renders the Google Pay button when
+Google Pay is ready to pay.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {object} googlePayPaymentMethodDetails - The result of `paymentMethods.getDetails("googlepay")`.
+@returns {Promise<void>}
+*/
 async function configureGooglePayButton(
   sdkInstance,
   googlePayPaymentMethodDetails,
@@ -158,6 +213,14 @@ async function configureGooglePayButton(
     const paymentsClient = new google.payments.api.PaymentsClient({
       environment: "TEST", // Change to "PRODUCTION" for live transactions
       paymentDataCallbacks: {
+        /**
+        Called by Google Pay when the buyer authorizes the payment. Delegates to
+        `onPaymentAuthorized()` with the purchase amount and Google Pay session.
+
+        @async
+        @param {object} paymentData - The payment data returned by Google Pay.
+        @returns {Promise<object>} The transaction state for Google Pay.
+        */
         onPaymentAuthorized: (paymentData) =>
           onPaymentAuthorized(purchaseAmount, paymentData, googlePaySession),
       },
@@ -183,7 +246,7 @@ async function configureGooglePayButton(
           ),
       });
 
-      document.getElementById("googlepay-button-container").appendChild(button);
+      document.querySelector("#googlepay-button-container").append(button);
     }
   } catch (error) {
     console.error("Setup error:", error);
@@ -191,9 +254,15 @@ async function configureGooglePayButton(
   }
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -206,6 +275,13 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Asks the merchant server to create a PayPal order for the one-time payment.
+
+@async
+@returns {Promise<string>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-one-time-payment",
@@ -225,6 +301,14 @@ async function createOrder() {
   return id;
 }
 
+/**
+Asks the merchant server to capture an approved order.
+
+@async
+@param {{ orderId: string }} params
+@returns {Promise<object>} The capture result.
+@throws {Error} If the order could not be captured.
+*/
 async function captureOrder({ orderId }) {
   const response = await fetch(
     `/paypal-api/checkout/orders/${orderId}/capture`,
@@ -243,6 +327,12 @@ async function captureOrder({ orderId }) {
   return data;
 }
 
+/**
+Shows a message in the page's `<alert-component>`.
+
+@param {{ type: "success" | "info" | "warning" | "danger", message: string }} params
+@returns {void}
+*/
 function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
@@ -250,5 +340,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

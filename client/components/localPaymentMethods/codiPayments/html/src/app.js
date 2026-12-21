@@ -1,3 +1,18 @@
+/**
+Initializes the PayPal Web SDK, checks whether CoDi is eligible, and sets up the CoDi payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +47,12 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the CoDi one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureCoDiPayment(sdkInstance) {
   try {
     // Create CoDi checkout session
@@ -56,6 +77,12 @@ function configureCoDiPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the CoDi payment fields for the buyer and mounts them on the page.
+
+@param {object} checkout - The CoDi payment session.
+@returns {void}
+*/
 function configurePaymentFields(checkout) {
   // Create payment field for full name with optional prefill
   const fullNameField = checkout.createPaymentFields({
@@ -88,10 +115,16 @@ function configurePaymentFields(checkout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#codi-full-name").appendChild(fullNameField);
-  document.querySelector("#codi-email").appendChild(emailField);
+  document.querySelector("#codi-full-name").append(fullNameField);
+  document.querySelector("#codi-email").append(emailField);
 }
 
+/**
+Shows the CoDi button. When the buyer clicks it, validates the payment fields and starts the payment session.
+
+@param {object} checkout - The CoDi payment session.
+@returns {void}
+*/
 function configureButtonHandler(checkout) {
   const button = document.querySelector("#codi-button");
   button.removeAttribute("hidden");
@@ -127,7 +160,14 @@ function configureButtonHandler(checkout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the CoDi button. Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order for CoDi...");
@@ -162,7 +202,14 @@ async function createOrder() {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -186,7 +233,14 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -207,7 +261,13 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer cancels the CoDi payment.
+
+@function handleCancel
+@param {object} data - Details about the cancelled payment.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -216,7 +276,13 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the CoDi payment fails with an error.
+
+@function handleError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -225,11 +291,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -247,9 +318,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

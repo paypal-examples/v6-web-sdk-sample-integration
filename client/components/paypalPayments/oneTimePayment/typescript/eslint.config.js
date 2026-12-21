@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
-import eslintPluginUnicorn from "eslint-plugin-unicorn";
+import { sharedConfig } from "../../../../eslint.shared.config.js";
 
 export default defineConfig([
   {
@@ -10,12 +10,11 @@ export default defineConfig([
     extends: ["js/recommended"],
   },
   tseslint.configs.recommended,
-  eslintPluginUnicorn.configs.recommended,
+  ...sharedConfig,
   globalIgnores(["src/dist/"]),
   {
     rules: {
       "max-params": ["error", 2],
-      "unicorn/no-unnecessary-fetch-options": "off",
     },
   },
 ]);

@@ -1,19 +1,19 @@
 /**
- * Bank ACH Wallet One-Time Payment Integration
- *
- * This module accepts ACH direct debit payments using PayPal's v6 Web SDK and
- * the PayPal-hosted `bank-ach-wallet-payments` element. Buyers can link a bank
- * account through Open Banking or pay with a bank account saved in their PayPal
- * Wallet. This flow requires a client token because the SDK looks up the buyer's
- * saved bank account in their PayPal Wallet.
- */
+Bank ACH Wallet One-Time Payment Integration
+
+This module accepts ACH direct debit payments using PayPal's v6 Web SDK and
+the PayPal-hosted `bank-ach-wallet-payments` element. Buyers can link a bank
+account through Open Banking or pay with a bank account saved in their PayPal
+Wallet. This flow requires a client token because the SDK looks up the buyer's
+saved bank account in their PayPal Wallet.
+*/
 
 /**
- * Main setup function called when the PayPal Web SDK is loaded.
- * Creates the SDK instance, checks ACH eligibility, and wires up the element.
- *
- * @returns {Promise<void>}
- */
+Main setup function called when the PayPal Web SDK is loaded.
+Creates the SDK instance, checks ACH eligibility, and wires up the element.
+
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // This integration requires a client token. Because the SDK looks up the
@@ -49,12 +49,12 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Creates the ACH wallet payment session and connects the
- * `bank-ach-wallet-payments` element to a lazy order-creation callback.
- *
- * @param {Object} sdkInstance - PayPal SDK instance
- * @returns {void}
- */
+Creates the ACH wallet payment session and connects the
+`bank-ach-wallet-payments` element to a lazy order-creation callback.
+
+@param {Object} sdkInstance - PayPal SDK instance
+@returns {void}
+*/
 function configureBankAchWalletPayment(sdkInstance) {
   const walletSession = sdkInstance.createBankAchWalletPaymentSession({
     // Optional NACHA Standard Entry Class (SEC) code. Defaults to "WEB".
@@ -95,19 +95,17 @@ function configureBankAchWalletPayment(sdkInstance) {
 
   // Connect the rendered element with a lazy order-creation callback. The SDK
   // calls the callback only when the buyer proceeds with the payment flow.
-  const createOrderSession = () => createOrder();
-  walletSession.connect("bank-ach-wallet-payments", createOrderSession);
+  walletSession.connect("bank-ach-wallet-payments", () => createOrder());
 }
 
 /**
- * Fetches a browser-safe client token from the server.
- *
- * @returns {Promise<string>} The client token access token
- * @throws {Error} If the request fails
- */
+Fetches a browser-safe client token from the server.
+
+@returns {Promise<string>} The client token access token
+@throws {Error} If the request fails
+*/
 async function getBrowserSafeClientToken() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-token", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -121,11 +119,11 @@ async function getBrowserSafeClientToken() {
 }
 
 /**
- * Creates an order on the server for the one-time ACH payment.
- *
- * @returns {Promise<{orderId: string}>} The created order ID
- * @throws {Error} If order creation fails
- */
+Creates an order on the server for the one-time ACH payment.
+
+@returns {Promise<{orderId: string}>} The created order ID
+@throws {Error} If order creation fails
+*/
 async function createOrder() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-one-time-payment",
@@ -153,14 +151,14 @@ async function createOrder() {
 }
 
 /**
- * Captures the approved order via the single ACH wallet capture endpoint, which
- * also stores the buyer's authorization (consent) record for NACHA compliance.
- *
- * @param {Object} params
- * @param {string} params.orderId - The approved order ID to capture
- * @returns {Promise<Object>} The capture result
- * @throws {Error} If the capture fails
- */
+Captures the approved order via the single ACH wallet capture endpoint, which
+also stores the buyer's authorization (consent) record for NACHA compliance.
+
+@param {Object} params
+@param {string} params.orderId - The approved order ID to capture
+@returns {Promise<Object>} The capture result
+@throws {Error} If the capture fails
+*/
 async function captureOrder({ orderId }) {
   const response = await fetch(
     `/paypal-api/checkout/orders/${orderId}/capture-ach-wallet`,
@@ -181,13 +179,13 @@ async function captureOrder({ orderId }) {
 }
 
 /**
- * Renders a message in the shared alert component.
- *
- * @param {Object} params
- * @param {("success"|"info"|"warning"|"danger")} params.type - Alert type
- * @param {string} params.message - Message to display
- * @returns {void}
- */
+Renders a message in the shared alert component.
+
+@param {Object} params
+@param {("success"|"info"|"warning"|"danger")} params.type - Alert type
+@param {string} params.message - Message to display
+@returns {void}
+*/
 function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
@@ -195,5 +193,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

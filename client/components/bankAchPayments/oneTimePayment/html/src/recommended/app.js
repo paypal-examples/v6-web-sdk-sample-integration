@@ -70,7 +70,6 @@ async function configureBankAchButton(sdkInstance) {
 
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -135,5 +134,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

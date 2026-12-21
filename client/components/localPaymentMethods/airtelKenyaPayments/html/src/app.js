@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK, checks whether Airtel Kenya is eligible for KES
+payments, and sets up the Airtel Kenya payment session. This function is
+invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,10 +41,25 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the Airtel Kenya payment session and wires up its payment fields and
+button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureAirtelKenyaPayment(sdkInstance) {
   try {
     // Create Airtel Kenya checkout session
     const checkout = sdkInstance.createAirtelKenyaOneTimePaymentSession({
+      /**
+      Called by the SDK when the buyer starts the payment. Validates the phone
+      fields and creates the order with the phone details.
+
+      @async
+      @function createOrder
+      @returns {Promise<{ orderId: string, phone: { nationalNumber: string, countryCode: string } }>} The order id and phone details.
+      */
       createOrder: () => createOrderWithPhone(validatePhoneFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
@@ -56,6 +80,12 @@ function configureAirtelKenyaPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the name and email payment fields and mounts them on the page.
+
+@param {object} checkout - The session returned by `sdkInstance.createAirtelKenyaOneTimePaymentSession()`.
+@returns {void}
+*/
 function configurePaymentFields(checkout) {
   // Create payment field for full name with optional prefill
   const fullNameField = checkout.createPaymentFields({
@@ -88,10 +118,17 @@ function configurePaymentFields(checkout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#airtel-kenya-full-name").appendChild(fullNameField);
-  document.querySelector("#airtel-kenya-email").appendChild(emailField);
+  document.querySelector("#airtel-kenya-full-name").append(fullNameField);
+  document.querySelector("#airtel-kenya-email").append(emailField);
 }
 
+/**
+Validates the phone and payment fields and starts the payment when the button
+is clicked.
+
+@param {object} checkout - The session returned by `sdkInstance.createAirtelKenyaOneTimePaymentSession()`.
+@returns {void}
+*/
 function configureButtonHandler(checkout) {
   const button = document.querySelector("#airtelkenya-button");
   button.removeAttribute("hidden");
@@ -132,6 +169,12 @@ function configureButtonHandler(checkout) {
   });
 }
 
+/**
+Reads and trims the phone fields, and checks that both are filled in.
+
+@returns {{ phoneCountryCode: string, phoneNationalNumber: string }} The trimmed phone fields.
+@throws {Error} If the country code or national number is empty.
+*/
 function validatePhoneFields() {
   const phoneCountryCode = document
     .querySelector("#phone-country-code")
@@ -156,7 +199,15 @@ function validatePhoneFields() {
   };
 }
 
-// Create PayPal order with phone data
+/**
+Creates a PayPal order for a KES Airtel Kenya payment and returns it with the
+buyer's phone details.
+
+@async
+@param {{ phoneCountryCode: string, phoneNationalNumber: string }} phoneData - The validated phone fields.
+@returns {Promise<{ orderId: string, phone: { nationalNumber: string, countryCode: string } }>} The session options for the payment.
+@throws {Error} If the order could not be created.
+*/
 async function createOrderWithPhone(phoneData) {
   try {
     console.log("Creating PayPal order for Airtel Kenya...");
@@ -198,7 +249,14 @@ async function createOrderWithPhone(phoneData) {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the approved order.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -222,7 +280,15 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order
+details and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -243,7 +309,13 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer cancels the payment.
+
+@function handleCancel
+@param {object} data - The cancellation details from the SDK.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -252,7 +324,13 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the payment fails.
+
+@function handleError
+@param {Error} error - The error reported by the SDK.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -261,11 +339,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -283,9 +366,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message to the buyer in the `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

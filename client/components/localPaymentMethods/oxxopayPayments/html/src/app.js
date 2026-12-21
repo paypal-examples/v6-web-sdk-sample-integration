@@ -1,14 +1,20 @@
 /**
- * OxxoPay One-Time Payment Integration
- *
- * This module handles OxxoPay payment processing using PayPal's v6 Web SDK.
- * OxxoPay requires full name and email fields plus an expiry date, and uses
- * popup-based payment confirmation.
- */
+OxxoPay One-Time Payment Integration
+
+This module handles OxxoPay payment processing using PayPal's v6 Web SDK.
+OxxoPay requires full name and email fields plus an expiry date, and uses
+popup-based payment confirmation.
+*/
 
 /**
- * Main setup function called when PayPal SDK is loaded
- */
+Initializes the PayPal Web SDK for OxxoPay, checks whether OxxoPay is eligible
+for the MXN currency, and sets up the OxxoPay payment flow if it is. This
+function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // Fetch browser-safe client ID from server
@@ -54,10 +60,14 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Sets up OxxoPay payment fields and handlers
- * @param {Object} sdkInstance - PayPal SDK instance
- * @param {string} currencyCode - Currency code (MXN)
- */
+Creates the OxxoPay payment session, renders the payment fields and the
+expiry date fields, and wires up the OxxoPay button.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {string} currencyCode - The currency code, MXN.
+@returns {Promise<void>}
+*/
 async function configureOxxopayPayment(sdkInstance, currencyCode) {
   // Create OxxoPay payment session
   const oxxoCheckout = sdkInstance.createOxxopayOneTimePaymentSession({
@@ -71,13 +81,13 @@ async function configureOxxopayPayment(sdkInstance, currencyCode) {
   const fullnameField = oxxoCheckout.createPaymentFields({
     type: "name",
   });
-  document.querySelector("#oxxopay-full-name").appendChild(fullnameField);
+  document.querySelector("#oxxopay-full-name").append(fullnameField);
 
   // Create and render email field
   const emailField = oxxoCheckout.createPaymentFields({
     type: "email",
   });
-  document.querySelector("#oxxopay-email").appendChild(emailField);
+  document.querySelector("#oxxopay-email").append(emailField);
 
   // Show the additional information fields
   document.querySelector("#custom-fields").removeAttribute("hidden");
@@ -122,10 +132,11 @@ async function configureOxxopayPayment(sdkInstance, currencyCode) {
 }
 
 /**
- * Validates the additional expiry date field
- * @returns {Object} Expiry data
- * @throws {Error} If validation fails
- */
+Reads the expiry date from the page and checks that it is filled in.
+
+@returns {{ expiryDate: string }} The trimmed expiry date.
+@throws {Error} If the expiry date is missing.
+*/
 function validateExpiryDate() {
   const expiryDate = document.querySelector("#expiry-date").value.trim();
   if (!expiryDate) {
@@ -137,11 +148,16 @@ function validateExpiryDate() {
 }
 
 /**
- * Creates an order for OxxoPay payment with the expiry date
- * @param {string} currencyCode - Currency code (MXN)
- * @param {Object} expiryData - Expiry date information
- * @returns {Promise<Object>} Order session options
- */
+Called by the SDK's `createOrder` callback when the buyer clicks the OxxoPay
+button. Asks the merchant server to create an order and returns it together
+with the expiry date.
+
+@async
+@param {string} currencyCode - The currency code, MXN.
+@param {{ expiryDate: string }} expiryData - The validated expiry date.
+@returns {Promise<{ orderId: string, expiryDate: string }>} The order id and expiry date.
+@throws {Error} If the order could not be created.
+*/
 async function createOxxopayOrder(currencyCode, expiryData) {
   try {
     console.log("Creating PayPal order for OxxoPay...");
@@ -181,10 +197,13 @@ async function createOxxopayOrder(currencyCode, expiryData) {
 }
 
 /**
- * Fetches order details from server
- * @param {string} orderId - Order ID
- * @returns {Promise<Object>} Order details
- */
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -209,9 +228,14 @@ async function getOrder(orderId) {
 }
 
 /**
- * Handle successful payment approval
- * @param {Object} data - Approval data containing the orderId
- */
+Called by the SDK when the buyer approves the payment. Fetches the order
+details and shows a success message.
+
+@async
+@function onApprove
+@param {{ orderId: string, payerId?: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -233,9 +257,13 @@ async function handleApprove(data) {
 }
 
 /**
- * Handle payment cancellation
- * @param {Object} data - Cancellation data
- */
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function onCancel
+@param {{ orderId?: string }} data - The cancelled order, if any.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -245,9 +273,13 @@ function handleCancel(data) {
 }
 
 /**
- * Handle payment errors
- * @param {Object} error - Error data
- */
+Called by the SDK when the session or one of the other callbacks hits an
+error. Shows an error message to the buyer.
+
+@function onError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -257,12 +289,15 @@ function handleError(error) {
 }
 
 /**
- * Get client id from server
- */
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -281,13 +316,13 @@ async function getBrowserSafeClientId() {
 }
 
 /**
- * Display message to user
- * @param {Object} params - Message parameters
- * @param {string} params.text - Message text
- * @param {string} params.type - Message type (success/error)
- */
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

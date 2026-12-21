@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK for PSE, checks whether PSE is eligible for the
+COP currency, and sets up the PSE payment session if it is. This function is
+invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +41,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the PSE one-time payment session, renders the payment fields, and
+wires up the PSE button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configurePsePayment(sdkInstance) {
   try {
     // Create PSE checkout session
@@ -56,6 +72,12 @@ function configurePsePayment(sdkInstance) {
   }
 }
 
+/**
+Creates the full name and email payment fields and mounts them in the page.
+
+@param {object} checkout - The PSE payment session.
+@returns {void}
+*/
 function configurePaymentFields(checkout) {
   // Create payment field for full name with optional prefill
   const fullNameField = checkout.createPaymentFields({
@@ -88,10 +110,17 @@ function configurePaymentFields(checkout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#pse-full-name").appendChild(fullNameField);
-  document.querySelector("#pse-email").appendChild(emailField);
+  document.querySelector("#pse-full-name").append(fullNameField);
+  document.querySelector("#pse-email").append(emailField);
 }
 
+/**
+Shows the extra fields and the PSE button. When clicked, validates the extra
+and payment fields and starts the payment flow.
+
+@param {object} checkout - The PSE payment session.
+@returns {void}
+*/
 function configureButtonHandler(checkout) {
   const button = document.querySelector("#pse-button");
   button.removeAttribute("hidden");
@@ -132,6 +161,13 @@ function configureButtonHandler(checkout) {
   });
 }
 
+/**
+Reads the BIC, identification, phone, and billing address fields from the page
+and checks that all of them are filled in.
+
+@returns {{ bic: string, identificationType: string, identificationNumber: string, phoneCountryCode: string, phoneNationalNumber: string, addressLine1: string, addressLine2: string, adminArea1: string, adminArea2: string, postalCode: string, countryCode: string }} The trimmed field values.
+@throws {Error} If any of the required fields is missing.
+*/
 function validateExtraFields() {
   const bic = document.querySelector("#pse-bic").value.trim();
   const identificationType = document
@@ -186,7 +222,16 @@ function validateExtraFields() {
   };
 }
 
-// Create PayPal order with bic + identification + phone + billing address data
+/**
+Called by the SDK's `createOrder` callback when the buyer clicks the PSE
+button. Asks the merchant server to create a COP order and attaches the
+buyer's BIC, identification, phone, and billing address to it.
+
+@async
+@param {object} extraData - The validated extra fields returned by `validateExtraFields()`.
+@returns {Promise<object>} The order id with the BIC, identification, phone, and billing address details.
+@throws {Error} If the order could not be created.
+*/
 async function createOrderWithExtraData(extraData) {
   try {
     console.log("Creating PayPal order for PSE...");
@@ -241,7 +286,14 @@ async function createOrderWithExtraData(extraData) {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -265,7 +317,15 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order
+details and shows a success message.
+
+@async
+@function onApprove
+@param {{ orderId: string, payerId?: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -286,7 +346,14 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function onCancel
+@param {{ orderId?: string }} data - The cancelled order, if any.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -295,7 +362,14 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the session or one of the other callbacks hits an
+error. Shows an error message to the buyer.
+
+@function onError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -304,11 +378,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -326,9 +405,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

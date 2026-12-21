@@ -45,10 +45,10 @@ function configureCardFields(sdkInstance) {
     placeholder: "Name",
   });
 
-  document.querySelector("#paypal-card-fields-number").appendChild(numberField);
-  document.querySelector("#paypal-card-fields-cvv").appendChild(cvvField);
-  document.querySelector("#paypal-card-fields-expiry").appendChild(expiryField);
-  document.querySelector("#paypal-card-fields-name").appendChild(nameField);
+  document.querySelector("#paypal-card-fields-number").append(numberField);
+  document.querySelector("#paypal-card-fields-cvv").append(cvvField);
+  document.querySelector("#paypal-card-fields-expiry").append(expiryField);
+  document.querySelector("#paypal-card-fields-name").append(nameField);
 
   const payButton = document.querySelector("#pay-button");
   payButton.removeAttribute("hidden");
@@ -110,7 +110,6 @@ async function onPayClick(cardFieldsInstance) {
 
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -166,5 +165,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

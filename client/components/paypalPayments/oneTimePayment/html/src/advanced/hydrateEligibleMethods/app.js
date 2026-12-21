@@ -1,3 +1,20 @@
+/**
+Initializes the PayPal Web SDK with the eligibility response from the
+merchant's custom eligibility API, then sets up the payment buttons that are
+eligible. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // custom eligibility api call that happen server-side or client-side
@@ -62,8 +79,24 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Callbacks shared by the PayPal, Pay Later, and PayPal Credit one-time
+payment sessions. Every session type accepts the same options, so they are
+defined once and reused.
+
+@type {object}
+*/
 const paymentSessionOptions = {
   createOrder,
+  /**
+  Called when the buyer approves the payment. Captures the order on the
+  merchant server.
+
+  @async
+  @function onApprove
+  @param {{ orderId: string }} data - The approved order.
+  @returns {Promise<void>}
+  */
   async onApprove(data) {
     console.log("onApprove", data);
     const orderData = await captureOrder({
@@ -75,6 +108,12 @@ const paymentSessionOptions = {
     });
     console.log("Capture result", orderData);
   },
+  /**
+  Called when the buyer closes the checkout without approving the payment.
+
+  @function onCancel
+  @param {{ orderId?: string }} data - The order id, if the SDK provides one.
+  */
   onCancel(data) {
     renderAlert({
       type: "warning",
@@ -82,6 +121,12 @@ const paymentSessionOptions = {
     });
     console.log("onCancel", data);
   },
+  /**
+  Called when the SDK or one of the other callbacks hits an error.
+
+  @function onError
+  @param {Error} error - The error that was thrown.
+  */
   onError(error) {
     renderAlert({
       type: "danger",
@@ -91,6 +136,14 @@ const paymentSessionOptions = {
   },
 };
 
+/**
+Creates a PayPal one-time payment session, shows the PayPal button, and
+starts the session when the buyer clicks it.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {Promise<void>}
+*/
 async function configurePayPalButton(sdkInstance) {
   const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
     paymentSessionOptions,
@@ -112,6 +165,16 @@ async function configurePayPalButton(sdkInstance) {
   });
 }
 
+/**
+Creates a Pay Later one-time payment session, shows the Pay Later button,
+and starts the session when the buyer clicks it.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {{ productCode: string, countryCode: string }} paylaterPaymentMethodDetails -
+  The result of `paymentMethods.getDetails("paylater")`.
+@returns {Promise<void>}
+*/
 async function configurePayLaterButton(
   sdkInstance,
   paylaterPaymentMethodDetails,
@@ -139,6 +202,16 @@ async function configurePayLaterButton(
   });
 }
 
+/**
+Creates a PayPal Credit one-time payment session, shows the PayPal Credit
+button, and starts the session when the buyer clicks it.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {{ countryCode: string }} paypalCreditPaymentMethodDetails -
+  The result of `paymentMethods.getDetails("credit")`.
+@returns {Promise<void>}
+*/
 async function configurePayPalCreditButton(
   sdkInstance,
   paypalCreditPaymentMethodDetails,
@@ -165,9 +238,15 @@ async function configurePayPalCreditButton(
   });
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -180,6 +259,16 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Sends the customer and purchase details to the merchant server's custom
+eligibility API. The response is passed to `sdkInstance.hydrateEligibleMethods()`.
+
+@async
+@param {object} findEligibleMethodsPayload - The customer, preferences and
+  purchase units for the eligibility check.
+@returns {Promise<object | undefined>} The eligibility response, or undefined
+  if the request failed.
+*/
 async function customFindEligibleMethods(findEligibleMethodsPayload) {
   try {
     const response = await fetch("/paypal-api/payments/find-eligible-methods", {
@@ -200,11 +289,20 @@ async function customFindEligibleMethods(findEligibleMethodsPayload) {
     });
 
     return jsonResponse;
-  } catch (error) {
+  } catch {
     renderAlert({ type: "danger", message: "Custom Eligibility API failed" });
   }
 }
 
+/**
+Called by the SDK when the buyer clicks a button and `session.start()` runs.
+Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-one-time-payment",
@@ -231,6 +329,14 @@ async function createOrder() {
   return { orderId: data.id };
 }
 
+/**
+Asks the merchant server to capture an approved order.
+
+@async
+@param {{ orderId: string }} params
+@returns {Promise<object>} The capture result.
+@throws {Error} If the order could not be captured.
+*/
 async function captureOrder({ orderId }) {
   const response = await fetch(
     `/paypal-api/checkout/orders/${orderId}/capture`,
@@ -250,6 +356,13 @@ async function captureOrder({ orderId }) {
   return data;
 }
 
+/**
+Shows a message in the page's `<alert-component>`. Setting `type` also
+re-shows the alert if the buyer previously dismissed it.
+
+@param {{ type: "success" | "info" | "warning" | "danger", message: string }} params
+@returns {void}
+*/
 function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
@@ -257,5 +370,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

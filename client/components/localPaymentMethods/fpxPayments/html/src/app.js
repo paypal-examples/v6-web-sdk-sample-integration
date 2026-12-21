@@ -1,3 +1,18 @@
+/**
+Initializes the PayPal Web SDK, checks whether FPX is eligible, and sets up the FPX payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -27,6 +42,12 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the FPX one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configurePayment(sdkInstance) {
   try {
     const apmCheckout = sdkInstance.createFpxOneTimePaymentSession({
@@ -37,7 +58,7 @@ function configurePayment(sdkInstance) {
     });
     configurePaymentFields(apmCheckout);
     configureButtonHandler(apmCheckout);
-  } catch (error) {
+  } catch {
     showMessage({
       text: "Failed to setup payment. Please refresh the page.",
       type: "error",
@@ -45,6 +66,12 @@ function configurePayment(sdkInstance) {
   }
 }
 
+/**
+Creates the FPX payment fields for the buyer and mounts them on the page.
+
+@param {object} apmCheckout - The FPX payment session.
+@returns {void}
+*/
 function configurePaymentFields(apmCheckout) {
   const fullNameField = apmCheckout.createPaymentFields({
     type: "name",
@@ -58,9 +85,15 @@ function configurePaymentFields(apmCheckout) {
       },
     },
   });
-  document.querySelector("#fpx-full-name").appendChild(fullNameField);
+  document.querySelector("#fpx-full-name").append(fullNameField);
 }
 
+/**
+Shows the FPX button. When the buyer clicks it, validates the payment fields and starts the payment session.
+
+@param {object} apmCheckout - The FPX payment session.
+@returns {void}
+*/
 function configureButtonHandler(apmCheckout) {
   const apmButton = document.querySelector("#fpx-button");
   apmButton.removeAttribute("hidden");
@@ -86,6 +119,14 @@ function configureButtonHandler(apmCheckout) {
   });
 }
 
+/**
+Called by the SDK when the buyer clicks the FPX button. Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     const response = await fetch(
@@ -111,6 +152,14 @@ async function createOrder() {
   }
 }
 
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   const response = await fetch(`/paypal-api/checkout/orders/${orderId}`, {
     method: "GET",
@@ -120,6 +169,14 @@ async function getOrder(orderId) {
   return response.json();
 }
 
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   try {
     const orderDetails = await getOrder(data.orderId);
@@ -128,7 +185,7 @@ async function handleApprove(data) {
       text: `Payment successful! Order ID: ${data.orderId}. Check console for order details.`,
       type: "success",
     });
-  } catch (error) {
+  } catch {
     showMessage({
       text: "Transaction successful but failed to fetch order details.",
       type: "error",
@@ -136,6 +193,13 @@ async function handleApprove(data) {
   }
 }
 
+/**
+Called by the SDK when the buyer cancels the FPX payment.
+
+@function handleCancel
+@param {object} data - Details about the cancelled payment.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -143,6 +207,13 @@ function handleCancel(data) {
     type: "error",
   });
 }
+/**
+Called by the SDK when the FPX payment fails with an error.
+
+@function handleError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -151,9 +222,15 @@ function handleError(error) {
   });
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: { "Content-Type": "application/json" },
   });
   if (!response.ok) throw new Error("Failed to fetch client id");
@@ -161,8 +238,14 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

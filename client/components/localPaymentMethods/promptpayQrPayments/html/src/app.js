@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK for PromptPay QR, checks whether PromptPay QR is
+eligible for the THB currency, and sets up the PromptPay QR payment session if
+it is. This function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +41,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the PromptPay QR one-time payment session, renders the payment fields,
+and wires up the PromptPay QR button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configurePromptPayQRPayment(sdkInstance) {
   try {
     // Create PromptPay QR checkout session
@@ -57,6 +73,12 @@ function configurePromptPayQRPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the full name and email payment fields and mounts them in the page.
+
+@param {object} checkout - The PromptPay QR payment session.
+@returns {void}
+*/
 function configurePaymentFields(checkout) {
   // Create payment field for full name with optional prefill
   const fullNameField = checkout.createPaymentFields({
@@ -89,10 +111,17 @@ function configurePaymentFields(checkout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#promptpay-qr-full-name").appendChild(fullNameField);
-  document.querySelector("#promptpay-qr-email").appendChild(emailField);
+  document.querySelector("#promptpay-qr-full-name").append(fullNameField);
+  document.querySelector("#promptpay-qr-email").append(emailField);
 }
 
+/**
+Shows the PromptPay QR button. When clicked, validates the payment fields and
+starts the payment flow.
+
+@param {object} checkout - The PromptPay QR payment session.
+@returns {void}
+*/
 function configureButtonHandler(checkout) {
   const button = document.querySelector("#promptpay-qr-button");
   button.removeAttribute("hidden");
@@ -128,7 +157,15 @@ function configureButtonHandler(checkout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the PromptPay QR button and
+`session.start()` runs. Asks the merchant server to create a THB order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order for PromptPay QR...");
@@ -163,7 +200,14 @@ async function createOrder() {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -187,7 +231,15 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order
+details and shows a success message.
+
+@async
+@function onApprove
+@param {{ orderId: string, payerId?: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -208,7 +260,14 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function onCancel
+@param {{ orderId?: string }} data - The cancelled order, if any.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -217,7 +276,14 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the session or one of the other callbacks hits an
+error. Shows an error message to the buyer.
+
+@function onError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -226,11 +292,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -248,9 +319,14 @@ async function getBrowserSafeClientId() {
   }
 }
 
-// Utility function to show messages to user
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

@@ -1,13 +1,25 @@
 /**
- * Dragonpay One-Time Payment Integration
- *
- * This module handles Dragonpay payment processing using PayPal's v6 Web SDK.
- * Dragonpay requires full name, email, and phone number fields with popup-based payment confirmation.
- */
+Dragonpay One-Time Payment Integration
+
+This module handles Dragonpay payment processing using PayPal's v6 Web SDK.
+Dragonpay requires full name, email, and phone number fields with popup-based payment confirmation.
+*/
 
 /**
- * Main setup function called when PayPal SDK is loaded
- */
+Initializes the PayPal Web SDK, checks whether Dragonpay is eligible, and sets up the Dragonpay payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // Fetch browser-safe client ID from server
@@ -52,11 +64,14 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Creates an order for Dragonpay payment with phone data
- * @param {string} currencyCode - Currency code (PHP)
- * @param {Object} phoneData - Phone number information
- * @returns {Promise<Object>} Order session options
- */
+Creates the order for the Dragonpay payment with the buyer's phone number attached. Used as the createOrder callback of the payment session.
+
+@async
+@param {string} currencyCode - The currency code of the order.
+@param {{ phoneCountryCode: string, phoneNationalNumber: string }} phoneData - The phone number entered by the buyer.
+@returns {Promise<{ orderId: string, phone: { nationalNumber: string, countryCode: string } }>} The id of the new order and the buyer's phone number.
+@throws {Error} If the order could not be created.
+*/
 async function createDragonpayOrder(currencyCode, phoneData) {
   try {
     console.log("Creating PayPal order for Dragonpay...");
@@ -99,10 +114,13 @@ async function createDragonpayOrder(currencyCode, phoneData) {
 }
 
 /**
- * Fetches order details from server
- * @param {string} orderId - Order ID
- * @returns {Promise<Object>} Order details
- */
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -127,15 +145,32 @@ async function getOrder(orderId) {
 }
 
 /**
- * Sets up Dragonpay payment fields and handlers
- * @param {Object} sdkInstance - PayPal SDK instance
- * @param {string} currencyCode - Currency code
- */
+Creates the Dragonpay one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {string} currencyCode - The currency code of the order.
+@returns {Promise<void>}
+*/
 async function configureDragonpayPayment(sdkInstance, currencyCode) {
   // Create Dragonpay payment session
   const dragonpayCheckout = sdkInstance.createDragonpayOneTimePaymentSession({
+    /**
+    Called by the SDK when the buyer clicks the Dragonpay button. Creates the order with the buyer's details attached.
+
+    @function createOrder
+    @returns {Promise<object>} The newly created order.
+    */
     createOrder: () =>
       createDragonpayOrder(currencyCode, validatePhoneNumber()),
+    /**
+    Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+    @async
+    @function onApprove
+    @param {{ orderId: string }} data - The approved order.
+    @returns {Promise<void>}
+    */
     onApprove: async (data) => {
       console.log("Payment approved:", data);
 
@@ -155,6 +190,13 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
         });
       }
     },
+    /**
+    Called by the SDK when the buyer cancels the Dragonpay payment.
+
+    @function onCancel
+    @param {object} data - Details about the cancelled payment.
+    @returns {void}
+    */
     onCancel: (data) => {
       console.log("Payment cancelled:", data);
       showMessage({
@@ -162,6 +204,13 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
         type: "error",
       });
     },
+    /**
+    Called by the SDK when the Dragonpay payment fails with an error.
+
+    @function onError
+    @param {Error} error - The error that occurred.
+    @returns {void}
+    */
     onError: (error) => {
       console.error("Payment error:", error);
       showMessage({
@@ -177,7 +226,7 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
   });
 
   const fullnameContainer = document.querySelector("#dragonpay-full-name");
-  fullnameContainer.appendChild(fullnameField);
+  fullnameContainer.append(fullnameField);
 
   // Create and render email field
   const emailField = dragonpayCheckout.createPaymentFields({
@@ -185,7 +234,7 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
   });
 
   const emailContainer = document.querySelector("#dragonpay-email");
-  emailContainer.appendChild(emailField);
+  emailContainer.append(emailField);
 
   // Show the phone number fields
   document.querySelector("#phone-fields").removeAttribute("hidden");
@@ -228,10 +277,11 @@ async function configureDragonpayPayment(sdkInstance, currencyCode) {
 }
 
 /**
- * Validates phone number fields
- * @returns {Object} Phone data
- * @throws {Error} If validation fails
- */
+Checks that the buyer entered a phone country code and a national number.
+
+@returns {{ phoneCountryCode: string, phoneNationalNumber: string }} The trimmed phone number parts.
+@throws {Error} If a phone field is empty.
+*/
 function validatePhoneNumber() {
   const phoneCountryCode = document
     .querySelector("#phone-country-code")
@@ -257,12 +307,15 @@ function validatePhoneNumber() {
 }
 
 /**
- * Get client id from server
- */
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -281,13 +334,13 @@ async function getBrowserSafeClientId() {
 }
 
 /**
- * Display message to user
- * @param {Object} params - Message parameters
- * @param {string} params.text - Message text
- * @param {string} params.type - Message type (success/error)
- */
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

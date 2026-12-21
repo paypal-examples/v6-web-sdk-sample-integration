@@ -1,3 +1,11 @@
+/**
+Renders the Fastlane watermark and sets up the email lookup, then shows the
+member or guest checkout experience. Called by `onPayPalWebSdkLoaded()` in
+fastlaneSdkComponent.js.
+
+@async
+@returns {Promise<void>}
+*/
 async function setupFastlaneSdk() {
   fastlane.setLocale("en_us");
 
@@ -6,10 +14,10 @@ async function setupFastlaneSdk() {
   });
   fastlaneWatermark.render("#watermark-container");
 
-  const emailInput = document.getElementById("email-input");
-  const emailSubmitButton = document.getElementById("email-submit-button");
-  emailSubmitButton.addEventListener("click", async (e) => {
-    e.preventDefault();
+  const emailInput = document.querySelector("#email-input");
+  const emailSubmitButton = document.querySelector("#email-submit-button");
+  emailSubmitButton.addEventListener("click", async (event) => {
+    event.preventDefault();
 
     const { customerContextId } = await fastlane.identity.lookupCustomerByEmail(
       emailInput.value,
@@ -27,10 +35,10 @@ async function setupFastlaneSdk() {
       }
     }
 
-    const emailForm = document.getElementById("email-form");
+    const emailForm = document.querySelector("#email-form");
     emailForm.setAttribute("hidden", true);
 
-    const submitOrderButton = document.getElementById("submit-button");
+    const submitOrderButton = document.querySelector("#submit-button");
     submitOrderButton.removeAttribute("hidden");
 
     if (shouldRenderFastlaneMemberExperience) {
@@ -41,24 +49,38 @@ async function setupFastlaneSdk() {
   });
 }
 
+/**
+Displays the shipping address in the shipping display container.
+
+@param {{ name: { fullName: string }, address: { adminArea2: string, adminArea1: string, postalCode: string } }} shippingAddress - The shipping address from the Fastlane profile.
+@returns {void}
+*/
 function setShippingAddressDisplay(shippingAddress) {
   const {
     name: { fullName },
-    address: { addressLine1, adminArea2, adminArea1, postalCode },
+    address: { adminArea2, adminArea1, postalCode },
   } = shippingAddress;
-  const shippingDisplayContainer = document.getElementById(
-    "shipping-display-container",
+  const shippingDisplayContainer = document.querySelector(
+    "#shipping-display-container",
   );
   shippingDisplayContainer.removeAttribute("hidden");
   shippingDisplayContainer.innerHTML = `<b>${fullName}</b><br><b>${adminArea2}</b><br><b>${adminArea1}</b><br><b>${postalCode}</b>`;
 }
 
+/**
+Renders the checkout for a Fastlane member, using the saved shipping address
+and payment details.
+
+@async
+@param {object} profileData - The profile data returned by `fastlane.identity.triggerAuthenticationFlow()`.
+@returns {Promise<void>}
+*/
 async function renderFastlaneMemberExperience(profileData) {
   if (profileData.shippingAddress) {
     setShippingAddressDisplay(profileData.shippingAddress);
 
-    const changeAddressButton = document.getElementById(
-      "change-shipping-button",
+    const changeAddressButton = document.querySelector(
+      "#change-shipping-button",
     );
 
     changeAddressButton.removeAttribute("hidden");
@@ -66,10 +88,12 @@ async function renderFastlaneMemberExperience(profileData) {
       const { selectedAddress, selectionChanged } =
         await fastlane.profile.showShippingAddressSelector();
 
-      if (selectionChanged) {
-        profileData.shippingAddress = selectedAddress;
-        setShippingAddressDisplay(profileData.shippingAddress);
+      if (!selectionChanged) {
+        return;
       }
+
+      profileData.shippingAddress = selectedAddress;
+      setShippingAddressDisplay(profileData.shippingAddress);
     });
 
     const fastlanePaymentComponent = await fastlane.FastlanePaymentComponent({
@@ -79,46 +103,60 @@ async function renderFastlaneMemberExperience(profileData) {
 
     fastlanePaymentComponent.render("#payment-container");
 
-    const submitButton = document.getElementById("submit-button");
+    const submitButton = document.querySelector("#submit-button");
     submitButton.addEventListener("click", async () => {
       const { id } = await fastlanePaymentComponent.getPaymentToken();
 
       const orderResponse = await createOrder(id);
-      console.log("orderResponse: ", orderResponse);
+      console.log("orderResponse:", orderResponse);
 
-      if (orderResponse.status === "COMPLETED") {
-        alert("Order completed successfully! Check console for details.");
-      } else {
-        alert("There was an issue processing your order. Please try again.");
-      }
+      alert(
+        orderResponse.status === "COMPLETED"
+          ? "Order completed successfully! Check console for details."
+          : "There was an issue processing your order. Please try again.",
+      );
     });
   } else {
     // Render your shipping address form
   }
 }
 
+/**
+Renders the card form for a guest checkout.
+
+@async
+@returns {Promise<void>}
+*/
 async function renderFastlaneGuestExperience() {
-  const cardTestingInfo = document.getElementById("card-testing-info");
+  const cardTestingInfo = document.querySelector("#card-testing-info");
   cardTestingInfo.removeAttribute("hidden");
 
   const FastlanePaymentComponent = await fastlane.FastlanePaymentComponent({});
   await FastlanePaymentComponent.render("#card-container");
 
-  const submitButton = document.getElementById("submit-button");
+  const submitButton = document.querySelector("#submit-button");
   submitButton.addEventListener("click", async () => {
     const { id } = await FastlanePaymentComponent.getPaymentToken();
 
     const orderResponse = await createOrder(id);
-    console.log("orderResponse: ", orderResponse);
+    console.log("orderResponse:", orderResponse);
 
-    if (orderResponse.status === "COMPLETED") {
-      alert("Order completed successfully! Check console for details.");
-    } else {
-      alert("There was an issue processing your order. Please try again.");
-    }
+    alert(
+      orderResponse.status === "COMPLETED"
+        ? "Order completed successfully! Check console for details."
+        : "There was an issue processing your order. Please try again.",
+    );
   });
 }
 
+/**
+Asks the merchant server to create an order with the single-use payment token.
+
+@async
+@param {string} paymentToken - The single-use payment token from Fastlane.
+@returns {Promise<object>} The order response from the server.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder(paymentToken) {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-card-with-single-use-token",

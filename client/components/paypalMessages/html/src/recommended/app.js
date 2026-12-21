@@ -14,7 +14,6 @@ async function onPayPalWebSdkLoaded() {
 
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },

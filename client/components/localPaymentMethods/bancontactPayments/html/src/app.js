@@ -1,3 +1,12 @@
+/**
+Initializes the PayPal Web SDK, checks whether Bancontact is eligible for EUR
+payments, and sets up the Bancontact payment session. This function is invoked
+by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -33,6 +42,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the Bancontact payment session and wires up its payment fields and
+button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureBancontactPayment(sdkInstance) {
   try {
     // Create Bancontact checkout session
@@ -58,6 +74,12 @@ function configureBancontactPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the name payment field and mounts it on the page.
+
+@param {object} bancontactCheckout - The session returned by `sdkInstance.createBancontactOneTimePaymentSession()`.
+@returns {void}
+*/
 function configurePaymentFields(bancontactCheckout) {
   // Create payment field for full name with optional prefill
   const fullNameField = bancontactCheckout.createPaymentFields({
@@ -75,9 +97,16 @@ function configurePaymentFields(bancontactCheckout) {
   });
 
   // Mount the field to the container
-  document.querySelector("#bancontact-full-name").appendChild(fullNameField);
+  document.querySelector("#bancontact-full-name").append(fullNameField);
 }
 
+/**
+Validates the payment fields and starts the Bancontact payment when the button
+is clicked.
+
+@param {object} bancontactCheckout - The session returned by `sdkInstance.createBancontactOneTimePaymentSession()`.
+@returns {void}
+*/
 function configureButtonHandler(bancontactCheckout) {
   const bancontactButton = document.querySelector("#bancontact-button");
   bancontactButton.removeAttribute("hidden");
@@ -116,7 +145,15 @@ function configureButtonHandler(bancontactCheckout) {
   });
 }
 
-// Create PayPal order
+/**
+Creates a PayPal order for a EUR Bancontact payment. Called by the SDK when the
+buyer starts the payment.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order...");
@@ -151,7 +188,14 @@ async function createOrder() {
   }
 }
 
-// Capture order after approval
+/**
+Asks the merchant server to capture an approved order.
+
+@async
+@param {string} orderId - The id of the approved order.
+@returns {Promise<object>} The capture result.
+@throws {Error} If the order could not be captured.
+*/
 async function captureOrder(orderId) {
   try {
     console.log("Capturing order:", orderId);
@@ -178,7 +222,15 @@ async function captureOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Captures the order and
+shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -198,7 +250,13 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer cancels the payment.
+
+@function handleCancel
+@param {object} data - The cancellation details from the SDK.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   renderAlert({
@@ -207,7 +265,13 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment errors
+/**
+Called by the SDK when the payment fails.
+
+@function handleError
+@param {Error} error - The error reported by the SDK.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   renderAlert({
@@ -217,11 +281,16 @@ function handleError(error) {
   });
 }
 
-// Get client id from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   try {
     const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-      method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
@@ -239,6 +308,12 @@ async function getBrowserSafeClientId() {
   }
 }
 
+/**
+Shows a message in the page's `<alert-component>`.
+
+@param {{ type: "success" | "info" | "warning" | "danger", message: string }} params
+@returns {void}
+*/
 function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
@@ -246,5 +321,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

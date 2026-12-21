@@ -1,3 +1,10 @@
+/**
+Initializes the PayPal Web SDK, checks whether this payment method is eligible, and sets up its payment form and button. This function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +39,12 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the one-time payment session, mounts its fields, and sets up the payment button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureKlarnaPayment(sdkInstance) {
   try {
     // Create Klarna checkout session
@@ -56,6 +69,12 @@ function configureKlarnaPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the payment fields for the session and mounts them in the page.
+
+@param {object} klarnaCheckout - The one-time payment session.
+@returns {void}
+*/
 function configurePaymentFields(klarnaCheckout) {
   // Create payment field for full name with optional prefill
   const fullNameField = klarnaCheckout.createPaymentFields({
@@ -88,10 +107,16 @@ function configurePaymentFields(klarnaCheckout) {
   });
 
   // Mount the fields to the containers
-  document.querySelector("#klarna-full-name").appendChild(fullNameField);
-  document.querySelector("#klarna-email").appendChild(emailField);
+  document.querySelector("#klarna-full-name").append(fullNameField);
+  document.querySelector("#klarna-email").append(emailField);
 }
 
+/**
+Shows the payment button. When the buyer clicks it, validates the form and starts the payment session.
+
+@param {object} klarnaCheckout - The one-time payment session.
+@returns {void}
+*/
 function configureButtonHandler(klarnaCheckout) {
   const klarnaButton = document.querySelector("#klarna-button");
   klarnaButton.removeAttribute("hidden");
@@ -127,7 +152,14 @@ function configureButtonHandler(klarnaCheckout) {
   });
 }
 
-// Create PayPal order
+/**
+Called by the SDK when the buyer clicks the payment button. Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder() {
   try {
     console.log("Creating PayPal order for Klarna...");
@@ -162,7 +194,14 @@ async function createOrder() {
   }
 }
 
-// Get order details after approval
+/**
+Fetches the details of an order from the merchant server. Called after the buyer approves the payment.
+
+@async
+@param {string} orderId - The order id.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     console.log("Fetching order details:", orderId);
@@ -186,7 +225,14 @@ async function getOrder(orderId) {
   }
 }
 
-// Handle successful payment approval
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order details and shows a success message.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -207,7 +253,13 @@ async function handleApprove(data) {
   }
 }
 
-// Handle payment cancellation
+/**
+Called by the SDK when the buyer closes the checkout without approving the payment.
+
+@function handleCancel
+@param {{ orderId?: string }} data - Details about the cancelled checkout.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -216,7 +268,13 @@ function handleCancel(data) {
   });
 }
 
-// Handle payment error
+/**
+Called by the SDK when an error occurs during the payment.
+
+@function handleError
+@param {Error} error - The error reported by the SDK.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -226,18 +284,28 @@ function handleError(error) {
   });
 }
 
-// Utility function to display messages
+/**
+Shows a message to the buyer in the page's `#message` element. Setting `type` also styles the message.
+
+@param {{ text: string, type: string }} params - The message text and its style, such as `"success"` or `"error"`.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.querySelector("#message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 
   setTimeout(() => {
-    messageEl.classList.remove("show");
+    messageElement.classList.remove("show");
   }, 5000);
 }
 
-// Fetch browser-safe client ID from server
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id");
   const data = await response.json();

@@ -1,3 +1,18 @@
+/**
+Initializes the PayPal Web SDK, checks whether Floa is eligible, and sets up the Floa payment fields and button if it is. This function is invoked by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -31,9 +46,21 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the Floa one-time payment session, sets up its payment fields and button, and starts the payment when the buyer clicks the button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configureFloaPayment(sdkInstance) {
   try {
     const floaCheckout = sdkInstance.createFloaOneTimePaymentSession({
+      /**
+      Called by the SDK when the buyer clicks the Floa button. Creates the order with the buyer's details attached.
+
+      @function createOrder
+      @returns {Promise<object>} The newly created order.
+      */
       createOrder: () => createOrderWithFormData(validateExtraFields()),
       onApprove: handleApprove,
       onCancel: handleCancel,
@@ -51,6 +78,12 @@ function configureFloaPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the Floa payment fields for the buyer and mounts them on the page.
+
+@param {object} floaCheckout - The Floa payment session.
+@returns {void}
+*/
 function configurePaymentFields(floaCheckout) {
   const fullNameField = floaCheckout.createPaymentFields({
     type: "name",
@@ -65,9 +98,15 @@ function configurePaymentFields(floaCheckout) {
     },
   });
 
-  document.querySelector("#floa-full-name").appendChild(fullNameField);
+  document.querySelector("#floa-full-name").append(fullNameField);
 }
 
+/**
+Shows the Floa button. When the buyer clicks it, validates the payment fields and starts the payment session.
+
+@param {object} floaCheckout - The Floa payment session.
+@returns {void}
+*/
 function configureButtonHandler(floaCheckout) {
   const floaButton = document.querySelector("#floa-button");
   floaButton.removeAttribute("hidden");
@@ -98,6 +137,12 @@ function configureButtonHandler(floaCheckout) {
   });
 }
 
+/**
+Checks that the buyer entered a date of birth and a number of installments.
+
+@returns {{ dateOfBirth: string, numberOfInstallments: number }} The date of birth, and the number of installments as a number.
+@throws {Error} If a field is empty.
+*/
 function validateExtraFields() {
   const dateOfBirth = document.querySelector("#date-of-birth").value.trim();
   const numberOfInstallments = document
@@ -114,10 +159,18 @@ function validateExtraFields() {
 
   return {
     dateOfBirth,
-    numberOfInstallments: parseInt(numberOfInstallments, 10),
+    numberOfInstallments: Number(numberOfInstallments),
   };
 }
 
+/**
+Creates the order for the Floa payment with the buyer's extra details attached. Used as the createOrder callback of the payment session.
+
+@async
+@param {{ dateOfBirth: string, numberOfInstallments: number }} formData - The extra details entered by the buyer.
+@returns {Promise<{ orderId: string, dateOfBirth: string, numberOfInstallments: number }>} The id of the new order and the buyer's details.
+@throws {Error} If the order could not be created.
+*/
 async function createOrderWithFormData(formData) {
   try {
     const response = await fetch(
@@ -152,6 +205,14 @@ async function createOrderWithFormData(formData) {
   }
 }
 
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the request fails.
+*/
 async function getOrder(orderId) {
   const response = await fetch(`/paypal-api/checkout/orders/${orderId}`, {
     method: "GET",
@@ -165,6 +226,14 @@ async function getOrder(orderId) {
   return response.json();
 }
 
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order details from the merchant server and shows the result.
+
+@async
+@function handleApprove
+@param {{ orderId: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -176,7 +245,7 @@ async function handleApprove(data) {
       text: `Payment successful! Order ID: ${data.orderId}. Check console for order details.`,
       type: "success",
     });
-  } catch (error) {
+  } catch {
     showMessage({
       text: "Transaction successful but failed to fetch order details.",
       type: "error",
@@ -184,6 +253,13 @@ async function handleApprove(data) {
   }
 }
 
+/**
+Called by the SDK when the buyer cancels the Floa payment.
+
+@function handleCancel
+@param {object} data - Details about the cancelled payment.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -192,6 +268,13 @@ function handleCancel(data) {
   });
 }
 
+/**
+Called by the SDK when the Floa payment fails with an error.
+
+@function handleError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -200,9 +283,15 @@ function handleError(error) {
   });
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: { "Content-Type": "application/json" },
   });
 
@@ -214,8 +303,14 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show and whether it is a success or an error.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

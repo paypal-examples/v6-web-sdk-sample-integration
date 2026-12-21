@@ -1,20 +1,20 @@
 /**
- * Initializes the PayPal Web SDK, determines eligible payment methods,
- * and sets up the appropriate subscription buttons. This function is invoked
- * by the SDK script tag's "onload" event.
- *
- * ```html
- * <script
- *   async
- *   src="https://www.sandbox.paypal.com/web-sdk/v6/core"
- *   onload="onPayPalWebSdkLoaded()">
- * </script>
- * ```
- *
- * @async
- * @function onPayPalWebSdkLoaded
- * @returns {Promise<void>}
- */
+Initializes the PayPal Web SDK, determines eligible payment methods,
+and sets up the appropriate subscription buttons. This function is invoked
+by the SDK script tag's "onload" event.
+
+```html
+<script
+  async
+  src="https://www.sandbox.paypal.com/web-sdk/v6/core"
+  onload="onPayPalWebSdkLoaded()">
+</script>
+```
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -86,7 +86,6 @@ async function configurePayPalButton(sdkInstance) {
 
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -130,5 +129,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }

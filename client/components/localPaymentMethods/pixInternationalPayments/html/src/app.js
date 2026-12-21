@@ -1,3 +1,13 @@
+/**
+Initializes the PayPal Web SDK for Pix International, checks whether Pix
+International is eligible for the BRL currency, and sets up the Pix
+International payment session if it is. This function is invoked by the SDK
+script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     const clientId = await getBrowserSafeClientId();
@@ -32,6 +42,13 @@ async function onPayPalWebSdkLoaded() {
   }
 }
 
+/**
+Creates the Pix International one-time payment session, renders the payment
+fields, and wires up the Pix International button.
+
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@returns {void}
+*/
 function configurePixInternationalPayment(sdkInstance) {
   try {
     const pixInternationalCheckout =
@@ -53,6 +70,12 @@ function configurePixInternationalPayment(sdkInstance) {
   }
 }
 
+/**
+Creates the full name and email payment fields and mounts them in the page.
+
+@param {object} pixInternationalCheckout - The Pix International payment session.
+@returns {void}
+*/
 function configurePaymentFields(pixInternationalCheckout) {
   const fullNameField = pixInternationalCheckout.createPaymentFields({
     type: "name",
@@ -80,12 +103,17 @@ function configurePaymentFields(pixInternationalCheckout) {
     },
   });
 
-  document
-    .querySelector("#pix-international-full-name")
-    .appendChild(fullNameField);
-  document.querySelector("#pix-international-email").appendChild(emailField);
+  document.querySelector("#pix-international-full-name").append(fullNameField);
+  document.querySelector("#pix-international-email").append(emailField);
 }
 
+/**
+Shows the tax fields and the Pix International button. When clicked, validates
+the tax and payment fields and starts the payment flow.
+
+@param {object} pixInternationalCheckout - The Pix International payment session.
+@returns {void}
+*/
 function configureButtonHandler(pixInternationalCheckout) {
   const pixInternationalButton = document.querySelector(
     "#pix-international-button",
@@ -118,6 +146,13 @@ function configureButtonHandler(pixInternationalCheckout) {
   });
 }
 
+/**
+Reads the tax ID and tax ID type from the page and checks that both are filled
+in.
+
+@returns {{ taxId: string, taxIdType: string }} The trimmed tax values.
+@throws {Error} If the tax ID or tax ID type is missing.
+*/
 function validateTaxInfo() {
   const taxId = document.querySelector("#tax-id").value.trim();
   const taxIdType = document.querySelector("#tax-id-type").value.trim();
@@ -133,6 +168,16 @@ function validateTaxInfo() {
   return { taxId, taxIdType };
 }
 
+/**
+Called by the SDK's `createOrder` callback when the buyer clicks the Pix
+International button. Asks the merchant server to create a BRL order and
+attaches the buyer's tax information to it.
+
+@async
+@param {{ taxId: string, taxIdType: string }} taxInfo - The validated tax details.
+@returns {Promise<{ orderId: string, taxInfo: { taxId: string, taxIdType: string } }>} The order id and tax details.
+@throws {Error} If the order could not be created.
+*/
 async function createOrderWithTaxInfo(taxInfo) {
   try {
     const response = await fetch(
@@ -169,6 +214,14 @@ async function createOrderWithTaxInfo(taxInfo) {
   }
 }
 
+/**
+Fetches the order details from the merchant server.
+
+@async
+@param {string} orderId - The id of the order to fetch.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   const response = await fetch(`/paypal-api/checkout/orders/${orderId}`, {
     method: "GET",
@@ -182,6 +235,15 @@ async function getOrder(orderId) {
   return response.json();
 }
 
+/**
+Called by the SDK when the buyer approves the payment. Fetches the order
+details and shows a success message.
+
+@async
+@function onApprove
+@param {{ orderId: string, payerId?: string }} data - The approved order.
+@returns {Promise<void>}
+*/
 async function handleApprove(data) {
   console.log("Payment approved:", data);
 
@@ -193,7 +255,7 @@ async function handleApprove(data) {
       text: `Payment successful! Order ID: ${data.orderId}. Check console for order details.`,
       type: "success",
     });
-  } catch (error) {
+  } catch {
     showMessage({
       text: "Transaction successful but failed to fetch order details.",
       type: "error",
@@ -201,6 +263,14 @@ async function handleApprove(data) {
   }
 }
 
+/**
+Called by the SDK when the buyer closes the checkout without approving the
+payment.
+
+@function onCancel
+@param {{ orderId?: string }} data - The cancelled order, if any.
+@returns {void}
+*/
 function handleCancel(data) {
   console.log("Payment cancelled:", data);
   showMessage({
@@ -209,6 +279,14 @@ function handleCancel(data) {
   });
 }
 
+/**
+Called by the SDK when the session or one of the other callbacks hits an
+error. Shows an error message to the buyer.
+
+@function onError
+@param {Error} error - The error that occurred.
+@returns {void}
+*/
 function handleError(error) {
   console.error("Payment error:", error);
   showMessage({
@@ -217,9 +295,15 @@ function handleError(error) {
   });
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: { "Content-Type": "application/json" },
   });
 
@@ -231,8 +315,14 @@ async function getBrowserSafeClientId() {
   return clientId;
 }
 
+/**
+Shows a message to the buyer in the page's `#message` element.
+
+@param {{ text: string, type: "success" | "error" }} params - The message to show.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

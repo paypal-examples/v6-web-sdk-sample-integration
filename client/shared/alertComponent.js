@@ -1,26 +1,11 @@
+/**
+A custom element that shows a message with a success, info, warning, or danger
+style. The buyer can dismiss it with the close button.
+
+Use the `type` attribute to choose the style, and set the text content to the
+message.
+*/
 class AlertComponent extends HTMLElement {
-  constructor() {
-    super();
-
-    const shadowRoot = this.attachShadow({ mode: "open" });
-
-    // styles
-    const styleElement = document.createElement("style");
-    styleElement.textContent = AlertComponent.styles;
-    shadowRoot.appendChild(styleElement);
-
-    // html
-    const alertContainerElement = document.createElement("div");
-    alertContainerElement.id = "alert-container";
-    alertContainerElement.setAttribute("role", "alert");
-    alertContainerElement.innerHTML = `
-      <div id="icon-container"></div>
-      <slot></slot>
-    `;
-
-    shadowRoot.appendChild(alertContainerElement);
-  }
-
   static observedAttributes = ["type"];
 
   static styles = `
@@ -44,6 +29,9 @@ class AlertComponent extends HTMLElement {
       display: block;
       margin: 1rem 0;
     }
+    :host([hidden]) {
+      display: none;
+    }
     #alert-container {
       display: flex;
       align-items: center;
@@ -61,6 +49,24 @@ class AlertComponent extends HTMLElement {
       height: 1.5rem;
       margin-right: 0.5rem;
       flex-shrink: 0;
+    }
+    #close-button {
+      margin-left: auto;
+      padding: 0.25rem;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      line-height: 0;
+      cursor: pointer;
+      border-radius: 0.25rem;
+      flex-shrink: 0;
+    }
+    #close-button:hover {
+      background-color: rgb(0 0 0 / 0.08);
+    }
+    #close-button svg {
+      width: 1.25rem;
+      height: 1.25rem;
     }
     .alert-success {
       color: var(--success-color);
@@ -87,17 +93,63 @@ class AlertComponent extends HTMLElement {
     }
   `;
 
+  /**
+  Creates the shadow DOM with the alert's styles and markup, and wires the
+  close button.
+  */
+  constructor() {
+    super();
+
+    const shadowRoot = this.attachShadow({ mode: "open" });
+
+    // styles
+    const styleElement = document.createElement("style");
+    styleElement.textContent = AlertComponent.styles;
+    shadowRoot.append(styleElement);
+
+    // html
+    const alertContainerElement = document.createElement("div");
+    alertContainerElement.id = "alert-container";
+    alertContainerElement.setAttribute("role", "alert");
+    alertContainerElement.innerHTML = `
+      <div id="icon-container"></div>
+      <slot></slot>
+      <button id="close-button" type="button" aria-label="Dismiss alert">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    `;
+
+    shadowRoot.append(alertContainerElement);
+
+    alertContainerElement
+      .querySelector("#close-button")
+      .addEventListener("click", () => this.dismiss());
+  }
+
+  /**
+  Returns the alert type from the `type` attribute.
+
+  @returns {string} The type, or "unknown" when the attribute is not set.
+  */
   get #alertType() {
     const type = this.getAttribute("type");
     return type ?? "unknown";
   }
 
+  /**
+  Returns the inline SVG icon for the current alert type.
+
+  @returns {string} The SVG markup, or an empty string for the "unknown" type.
+  @throws {Error} If the alert type is not recognized.
+  */
   get #icon() {
     // svg icons copied from https://heroicons.com/
-    let svgIcon = "";
+    let svgIcon;
 
     switch (this.#alertType) {
-      case "success":
+      case "success": {
         // check-circle
         svgIcon = `
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
@@ -105,7 +157,8 @@ class AlertComponent extends HTMLElement {
           </svg>
         `;
         break;
-      case "info":
+      }
+      case "info": {
         // information-circle
         svgIcon = `
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -115,8 +168,9 @@ class AlertComponent extends HTMLElement {
           </svg>
         `;
         break;
+      }
       case "warning":
-      case "danger":
+      case "danger": {
         // exclamation-circle
         svgIcon = `
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -126,17 +180,37 @@ class AlertComponent extends HTMLElement {
           </svg>
         `;
         break;
-      case "unknown":
+      }
+      case "unknown": {
         svgIcon = "";
         break;
+      }
 
-      default:
+      default: {
         throw new Error("Invalid alert type");
+      }
     }
 
     return svgIcon;
   }
 
+  /**
+  Hides the alert. It is shown again the next time the "type" attribute is
+  set, so a new alert is never hidden by an earlier dismissal.
+
+  @returns {void}
+  */
+  dismiss() {
+    this.hidden = true;
+    this.dispatchEvent(new CustomEvent("dismiss"));
+  }
+
+  /**
+  Renders the icon and the style for the current alert type. Does nothing
+  until the shadow DOM has been created.
+
+  @returns {void}
+  */
   render() {
     const alertContainerElement =
       this.shadowRoot.querySelector("#alert-container");
@@ -151,13 +225,27 @@ class AlertComponent extends HTMLElement {
     alertContainerElement.className = `alert-${this.#alertType}`;
   }
 
+  /**
+  Called by the browser when the element is added to the page. Renders the
+  alert.
+
+  @returns {void}
+  */
   connectedCallback() {
     this.render();
   }
 
+  /**
+  Called by the browser when the `type` attribute changes. Shows the alert
+  again and renders the new style.
+
+  @returns {void}
+  */
   attributeChangedCallback() {
+    // setting "type" always shows a new alert, even after a dismissal
+    this.hidden = false;
     this.render();
   }
 }
 
-window.customElements.define("alert-component", AlertComponent);
+customElements.define("alert-component", AlertComponent);

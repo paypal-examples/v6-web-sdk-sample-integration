@@ -1,13 +1,17 @@
 /**
- * Lithuania Banks One-Time Payment Integration
- *
- * This module handles Lithuania Banks payment processing using PayPal's v6 Web SDK.
- * Lithuania Banks requires a full name field and uses popup-based payment confirmation.
- */
+Lithuania Banks One-Time Payment Integration
+
+This module handles Lithuania Banks payment processing using PayPal's v6 Web SDK.
+Lithuania Banks requires a full name field and uses popup-based payment confirmation.
+*/
 
 /**
- * Main setup function called when PayPal SDK is loaded
- */
+Initializes the PayPal Web SDK, checks whether this payment method is eligible, and sets up its payment form and button. This function is invoked by the SDK script tag's "onload" event.
+
+@async
+@function onPayPalWebSdkLoaded
+@returns {Promise<void>}
+*/
 async function onPayPalWebSdkLoaded() {
   try {
     // Fetch browser-safe client ID from server
@@ -54,10 +58,14 @@ async function onPayPalWebSdkLoaded() {
 }
 
 /**
- * Creates an order for Lithuania Banks payment
- * @param {string} currencyCode - Currency code (EUR)
- * @returns {Promise<{id: string}>} Order object with ID
- */
+Called by the SDK when the buyer clicks the payment button. Asks the merchant server to create the order.
+
+@async
+@function createOrder
+@param {string} currencyCode - The currency code of the order.
+@returns {Promise<{ orderId: string }>} The id of the newly created order.
+@throws {Error} If the order could not be created.
+*/
 async function createOrder(currencyCode) {
   try {
     const response = await fetch(
@@ -90,10 +98,13 @@ async function createOrder(currencyCode) {
 }
 
 /**
- * Fetches order details from server
- * @param {string} orderId - Order ID
- * @returns {Promise<Object>} Order details
- */
+Fetches the details of an order from the merchant server. Called after the buyer approves the payment.
+
+@async
+@param {string} orderId - The order id.
+@returns {Promise<object>} The order details.
+@throws {Error} If the order details could not be fetched.
+*/
 async function getOrder(orderId) {
   try {
     const response = await fetch(`/paypal-api/checkout/orders/${orderId}`);
@@ -110,15 +121,26 @@ async function getOrder(orderId) {
 }
 
 /**
- * Sets up Lithuania Banks payment fields and handlers
- * @param {Object} sdkInstance - PayPal SDK instance
- * @param {string} currencyCode - Currency code
- */
+Creates the one-time payment session, mounts its fields, and sets up the payment button.
+
+@async
+@param {object} sdkInstance - The instance returned by `paypal.createInstance()`.
+@param {string} currencyCode - The currency code of the order.
+@returns {Promise<void>}
+*/
 async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
   // Create Lithuania Banks payment session
   const lithuaniabanksCheckout =
     sdkInstance.createLithuaniaBanksOneTimePaymentSession({
       createOrder: () => createOrder(currencyCode),
+      /**
+      Called by the SDK when the buyer approves the payment. Fetches the order details and shows a success message.
+
+      @async
+      @function onApprove
+      @param {{ orderId: string }} data - The approved order.
+      @returns {Promise<void>}
+      */
       onApprove: async (data) => {
         console.log("Payment approved:", data);
 
@@ -138,6 +160,13 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
           });
         }
       },
+      /**
+      Called by the SDK when the buyer closes the checkout without approving the payment.
+
+      @function onCancel
+      @param {{ orderId?: string }} data - Details about the cancelled checkout.
+      @returns {void}
+      */
       onCancel: (data) => {
         console.log("Payment cancelled:", data);
         showMessage({
@@ -145,6 +174,13 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
           type: "error",
         });
       },
+      /**
+      Called by the SDK when an error occurs during the payment.
+
+      @function onError
+      @param {Error} error - The error reported by the SDK.
+      @returns {void}
+      */
       onError: (error) => {
         console.error("Payment error:", error);
         showMessage({
@@ -160,7 +196,7 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
   });
 
   const fullnameContainer = document.querySelector("#lithuaniabanks-full-name");
-  fullnameContainer.appendChild(fullnameField);
+  fullnameContainer.append(fullnameField);
 
   // Setup button click handler
   const lithuaniabanksButton = document.querySelector("#lithuaniabanks-button");
@@ -197,13 +233,13 @@ async function configureLithuaniaBanksPayment(sdkInstance, currencyCode) {
 }
 
 /**
- * Display message to user
- * @param {Object} params - Message parameters
- * @param {string} params.text - Message text
- * @param {string} params.type - Message type (success/error)
- */
+Shows a message to the buyer in the page's `#message` element. Setting `type` also styles the message.
+
+@param {{ text: string, type: string }} params - The message text and its style, such as `"success"` or `"error"`.
+@returns {void}
+*/
 function showMessage({ text, type }) {
-  const messageEl = document.getElementById("message");
-  messageEl.textContent = text;
-  messageEl.className = `message ${type} show`;
+  const messageElement = document.querySelector("#message");
+  messageElement.textContent = text;
+  messageElement.className = `message ${type} show`;
 }

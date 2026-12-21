@@ -14,7 +14,7 @@ async function onPayPalWebSdkLoaded() {
 
 async function configureGuestPaymentButton(sdkInstance) {
   try {
-    const eligiblePaymentMethods = await sdkInstance.findEligibleMethods({
+    await sdkInstance.findEligibleMethods({
       currencyCode: "USD",
     });
 
@@ -28,7 +28,7 @@ async function configureGuestPaymentButton(sdkInstance) {
       });
 
     document
-      .getElementById("paypal-basic-card-button")
+      .querySelector("#paypal-basic-card-button")
       .addEventListener("click", onClick);
 
     async function onClick() {
@@ -81,7 +81,6 @@ function onError(error) {
 
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },
@@ -138,5 +137,5 @@ function renderAlert({ type, message }) {
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.textContent = message;
 }
