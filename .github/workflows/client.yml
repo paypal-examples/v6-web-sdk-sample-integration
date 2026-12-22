@@ -1,0 +1,83 @@
+name: client
+on:
+  # run on push but only for the main branch
+  push:
+    branches:
+      - main
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+  # run for pull requests that change the client
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 🤝 Set Node version from .nvmrc
+        run: echo NVMRC=`cat ./client/.nvmrc` >> $GITHUB_ENV
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NVMRC }}
+
+      # Installs the client root and every sample project below it
+      # (React, TypeScript, etc.), each of which has its own package.json.
+      - name: 📥 Download deps
+        run: >
+          find client -name package.json -maxdepth 10 -type f -not -path "*/node_modules/*" | while read -r file; do
+            directory=$(dirname "$file")
+            echo "::group:: $directory"
+            cd "$directory"
+            npm install || exit 1
+            cd -
+            echo "::endgroup::"
+          done
+
+      - name: 🧹 Check code formatting with Prettier
+        run: >
+          find client -name package.json -maxdepth 10 -type f -not -path "*/node_modules/*" | while read -r file; do
+            directory=$(dirname "$file")
+            echo "::group:: $directory"
+            cd "$directory"
+            npm run format:check --if-present || exit 1
+            cd -
+            echo "::endgroup::"
+          done
+
+      # Covers all plain JavaScript samples. The React and TypeScript samples
+      # are ignored here because they have their own ESLint config.
+      - name: 👕 Lint client code with ESLint
+        working-directory: client
+        run: npm run lint
+
+      # React and TypeScript samples: their own ESLint config plus typecheck.
+      - name: 👕 Lint sample projects with their own ESLint config
+        run: >
+          find client -mindepth 2 -name package.json -maxdepth 10 -type f -not -path "*/node_modules/*" | while read -r file; do
+            directory=$(dirname "$file")
+            echo "::group:: $directory"
+            cd "$directory"
+            npm run lint --if-present || exit 1
+            cd -
+            echo "::endgroup::"
+          done
+
+      - name: 🧪 Run tests
+        run: >
+          find client -name package.json -maxdepth 10 -type f -not -path "*/node_modules/*" | while read -r file; do
+            directory=$(dirname "$file")
+            echo "::group:: $directory"
+            cd "$directory"
+            npm run test --if-present || exit 1
+            cd -
+            echo "::endgroup::"
+          done

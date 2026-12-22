@@ -62,6 +62,16 @@ try {
   console.error(error);
 }
 
+/**
+Creates a PayPal one-time payment session and shows the PayPal button. When
+the buyer clicks it, the session is started.
+
+@param {object} params
+@param {AppSdkInstance} params.sdkInstance - The instance returned by `createInstance()`.
+@param {PayPalOneTimePaymentSessionOptions} params.paymentSessionOptions - The
+  callbacks for the session.
+@returns {void}
+*/
 function configurePayPalButton({
   sdkInstance,
   paymentSessionOptions,
@@ -87,6 +97,19 @@ function configurePayPalButton({
   });
 }
 
+/**
+Creates a Pay Later one-time payment session and shows the Pay Later button,
+if the button and the payment method details are available. When the buyer
+clicks it, the session is started.
+
+@param {object} params
+@param {AppSdkInstance} params.sdkInstance - The instance returned by `createInstance()`.
+@param {FindEligibleMethodsGetDetails<"paylater">} params.paylaterPaymentMethodDetails -
+  The result of `paymentMethods.getDetails("paylater")`.
+@param {PayPalOneTimePaymentSessionOptions} params.paymentSessionOptions - The
+  callbacks for the session.
+@returns {void}
+*/
 function setupPayLaterButton({
   sdkInstance,
   paylaterPaymentMethodDetails,
@@ -121,6 +144,19 @@ function setupPayLaterButton({
   });
 }
 
+/**
+Creates a PayPal Credit one-time payment session and shows the PayPal Credit
+button, if the button and the country code are available. When the buyer
+clicks it, the session is started.
+
+@param {object} params
+@param {AppSdkInstance} params.sdkInstance - The instance returned by `createInstance()`.
+@param {FindEligibleMethodsGetDetails<"credit">} params.creditPaymentMethodDetails -
+  The result of `paymentMethods.getDetails("credit")`.
+@param {PayPalOneTimePaymentSessionOptions} params.paymentSessionOptions - The
+  callbacks for the session.
+@returns {void}
+*/
 function setupPayPalCreditButton({
   sdkInstance,
   creditPaymentMethodDetails,
@@ -154,9 +190,24 @@ function setupPayPalCreditButton({
   });
 }
 
+/**
+Returns the callbacks shared by the PayPal, Pay Later, and PayPal Credit
+one-time payment sessions. Every session type accepts the same options.
+
+@returns {PayPalOneTimePaymentSessionOptions} The session callbacks.
+*/
 function getSharedPaymentSessionOptions() {
   return {
     createOrder: createOrderApiCall,
+    /**
+    Called when the buyer approves the payment. Captures the order on the
+    merchant server.
+
+    @async
+    @function onApprove
+    @param {OnApproveDataOneTimePayments} data - The approved order.
+    @returns {Promise<void>}
+    */
     async onApprove(data: OnApproveDataOneTimePayments) {
       console.log("onApprove", data);
       const orderData = await captureOrderApiCall({
@@ -168,6 +219,12 @@ function getSharedPaymentSessionOptions() {
       });
       console.log("Capture result", orderData);
     },
+    /**
+    Called when the buyer closes the checkout without approving the payment.
+
+    @function onCancel
+    @param {OnCancelDataOneTimePayments} data - The order id, if the SDK provides one.
+    */
     onCancel(data: OnCancelDataOneTimePayments) {
       console.log("onCancel", data);
       renderAlert({
@@ -175,6 +232,12 @@ function getSharedPaymentSessionOptions() {
         message: `onCancel() callback called ${data.orderId ?? ""}`,
       });
     },
+    /**
+    Called when the SDK or one of the other callbacks hits an error.
+
+    @function onError
+    @param {OnErrorData} error - The error that was thrown.
+    */
     onError(error: OnErrorData) {
       console.log("onError", error);
       renderAlert({
@@ -185,9 +248,15 @@ function getSharedPaymentSessionOptions() {
   };
 }
 
+/**
+Fetches the browser-safe client id from the merchant server.
+
+@async
+@returns {Promise<string>} The client id used to create the SDK instance.
+@throws {Error} If the request fails.
+*/
 async function getBrowserSafeClientId() {
   const response = await fetch("/paypal-api/auth/browser-safe-client-id", {
-    method: "GET",
     headers: {
       "Content-Type": "application/json",
     },

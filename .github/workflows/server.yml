@@ -1,0 +1,45 @@
+name: server
+on:
+  # run on push but only for the main branch
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  # run for pull requests that change the server
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/node
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 🤝 Set Node version from .nvmrc
+        run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NVMRC }}
+
+      - name: 📥 Download deps
+        run: npm install
+
+      - name: 🧹 Check code formatting with Prettier
+        run: npm run format:check
+
+      - name: 👕 Lint code with ESLint
+        run: npm run lint
+
+      - name: 🧪 Run tests
+        run: npm run test
