@@ -2,7 +2,7 @@
 
 Every integration starts by loading the v6 core script. It defines the global `window.paypal` object, which you use in the next steps to create the SDK instance.
 
-Use `https://www.sandbox.paypal.com/web-sdk/v6/core` for sandbox and `https://www.paypal.com/web-sdk/v6/core` for production.
+Use `https://www.sandbox.paypal.com/web-sdk/v6/core` for sandbox and `https://www.paypal.com/web-sdk/v6/core` for production. See [Step 8: Go live](./08-go-live.md) for the full switch-over checklist.
 
 ## Ways to load the script
 

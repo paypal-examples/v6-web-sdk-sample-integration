@@ -20,6 +20,8 @@ async function onPayPalWebSdkLoaded() {
 }
 ```
 
+> **Important:** Call `createInstance()` once per page and reuse the returned SDK instance for eligibility checks and every payment session. Don't create a new instance on each click.
+
 If you loaded the script with `data-namespace` ([Step 1](./01-load-the-sdk-script.md)), call `window[namespace].createInstance()` instead.
 
 ## Options
@@ -28,7 +30,7 @@ Authentication: pass **either** `clientId` **or** `clientToken` (not both). A `c
 
 | Option             | Type     | Required                          | Description                                                                                                                                                   |
 | ------------------ | -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clientId`         | `string` | One of `clientId` / `clientToken` | Your browser-safe client ID                                                                                                                                   |
+| `clientId`         | `string` | One of `clientId` / `clientToken` | Your client ID. It's public, like a user name, so you can put it directly in your page                                                                        |
 | `clientToken`      | `string` | One of `clientId` / `clientToken` | A client token, as an alternative to `clientId`                                                                                                               |
 | `components`       | array    | Yes                               | The SDK components to load, such as `["paypal-payments"]`                                                                                                     |
 | `pageType`         | `string` | No                                | The type of page the SDK is on: `"cart"`, `"checkout"`, `"home"`, `"mini-cart"`, `"product-details"`, `"product-listing"`, `"search-results"`                 |

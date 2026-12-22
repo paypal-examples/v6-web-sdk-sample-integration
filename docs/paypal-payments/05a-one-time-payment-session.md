@@ -34,23 +34,40 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option                          | Required | Description                                                                 |
-| ------------------------------- | -------- | --------------------------------------------------------------------------- |
-| `createOrder(data)`             | Yes\*    | Async callback that creates the order when the buyer clicks the button      |
-| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment                   |
-| `onCancel(data)`                | No       | Called when the buyer cancels                                               |
-| `onError(error)`                | No       | Called when an error occurs                                                 |
-| `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below) |
-| `onShippingOptionsChange(data)` | No       | Called when the buyer selects a different shipping option (see below)       |
-| `commit`                        | No       | Defaults to `true`; `false` shows Continue (see below)                      |
+| Option                          | Required | Description                                                                                                |
+| ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `createOrder(data)`             | Yes\*    | Async callback that creates the order when the buyer clicks the button                                     |
+| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment. Its promise tells the SDK if the capture worked |
+| `onCancel(data)`                | No       | Called when the buyer cancels                                                                              |
+| `onError(error)`                | No       | Called when an error occurs                                                                                |
+| `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below)                                |
+| `onShippingOptionsChange(data)` | No       | Called when the buyer selects a different shipping option (see below)                                      |
+| `commit`                        | No       | Defaults to `true`; `false` shows Continue (see below)                                                     |
 
 \* `createOrder`: an `orderId` is required, but you can provide it in other ways than the `createOrder` callback. See [Advanced: other ways to create an order](#advanced-other-ways-to-create-an-order).
 
 \* `onApprove`: required for every presentation mode except `redirect`.
 
+## Callback data
+
+Each callback receives an object. The fields below are the ones the samples use.
+
+| Callback            | Receives                              | Fields                                                                                                                        |
+| ------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `createOrder(data)` | `{ fundingSource }`                   | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`, `"paylater"` or `"credit"`                     |
+| `onApprove(data)`   | `{ orderId, payerId, fundingSource }` | `orderId`: the approved order to capture. `payerId`: the buyer who approved it. `fundingSource`: the payment method they used |
+| `onCancel(data)`    | `{ orderId }`                         | `orderId`: the order the buyer closed without approving. It can be missing                                                    |
+| `onError(error)`    | `Error`                               | `error.message`: a description of what went wrong                                                                             |
+
+`createOrder` must return `{ orderId }`. The other callbacks don't return any data.
+
+`onApprove` is async, and the SDK uses the promise it returns to know whether the capture worked. Let the promise resolve when your server captured the order successfully. If the capture fails, throw an error so the promise rejects.
+
 ## The `createOrder` callback
 
 `createOrder` is how you create the order. The SDK calls it when you call `start()` on the session ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button. Your callback asks your server to create the order, and returns a promise that resolves to `{ orderId }`.
+
+> **Important:** Your server must decide the items and the amount. Don't send a price from the browser to your create-order endpoint, because a buyer can change it. Likewise, capture the order on your server in `onApprove`. See [Before you begin](./00-before-you-begin.md).
 
 ## The `commit` option
 
@@ -125,6 +142,8 @@ const paymentSessionOptions = {
 | `STORE_UNAVAILABLE`  | The selected pickup store isn't available    |
 
 ## Create a session for each eligible method
+
+> **Important:** Create each session once, when you set up its button, and call `start()` on every click ([Step 6](./06-connect-sessions-to-buttons.md)). Don't create a new session inside the click handler. If you do replace a session, call its `destroy()` method first.
 
 Find eligibility for a one-time payment ([Step 3](./03-find-eligible-methods.md)), then create the session inside the same checks as Step 4:
 
