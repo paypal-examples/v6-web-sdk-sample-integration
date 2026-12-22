@@ -44,6 +44,20 @@ const paymentSessionOptions = {
 | `onCancel(data)`          | No       | Called when the buyer cancels                                                       |
 | `onError(error)`          | No       | Called when an error occurs                                                         |
 
+## Callback data
+
+| Callback          | Receives                             | Fields                                                                                                               |
+| ----------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `onApprove(data)` | `{ vaultSetupToken, fundingSource }` | `vaultSetupToken`: the approved token to exchange on your server. `fundingSource`: the payment method the buyer used |
+| `onCancel(data)`  | `{ vaultSetupToken }`                | `vaultSetupToken`: the token the buyer closed without approving. It can be missing                                   |
+| `onError(error)`  | `Error`                              | `error.message`: a description of what went wrong                                                                    |
+
+`createVaultSetupToken()` must return `{ vaultSetupToken }`.
+
+`onApprove` is async, and the SDK uses the promise it returns to know whether saving the payment method worked. Let the promise resolve when your server exchanged the token successfully. If the exchange fails, throw an error so the promise rejects.
+
+> **Important:** Exchange the approved `vaultSetupToken` for a payment token on your server, and keep the payment token on the server. See [Before you begin](./00-before-you-begin.md).
+
 The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
 
 \* `createVaultSetupToken`: a `vaultSetupToken` is required, but you can provide it in other ways than the `createVaultSetupToken` callback. See [Advanced](#advanced-other-ways-to-create-a-vault-setup-token).
@@ -51,6 +65,8 @@ The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sess
 \* `onApprove`: required for every presentation mode except `redirect`.
 
 ## Create the session
+
+> **Important:** Create each session once, when you set up its button, and call `start()` on every click ([Step 6](./06-connect-sessions-to-buttons.md)). Don't create a new session inside the click handler.
 
 ```js
 const paymentMethods = await sdkInstance.findEligibleMethods({

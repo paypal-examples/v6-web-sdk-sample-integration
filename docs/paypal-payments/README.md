@@ -6,6 +6,8 @@ By the end, your page can offer eligible PayPal payment methods and complete eit
 
 ## Steps
 
+Start with [Before you begin](00-before-you-begin.md) to set up your PayPal app and the server endpoints this guide relies on.
+
 1. [Load the PayPal JS SDK script](01-load-the-sdk-script.md)
 2. [Create the SDK instance](02-create-the-sdk-instance.md)
 3. [Find eligible payment methods](03-find-eligible-methods.md)
@@ -17,5 +19,6 @@ By the end, your page can offer eligible PayPal payment methods and complete eit
 7. [Put it all together](07-put-it-all-together.md)
    - [One-time payment](07a-one-time-payment-complete-example.md)
    - [Save payment](07b-save-payment-complete-example.md)
+8. [Go live](08-go-live.md)
 
 Follow the steps in order; each one builds on the previous one.

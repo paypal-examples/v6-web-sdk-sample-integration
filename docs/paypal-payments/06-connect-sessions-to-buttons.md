@@ -25,7 +25,9 @@ await session.start(presentationModeOptions, paymentSessionPromise);
 | `presentationModeOptions` | No       | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }`. See [Presentation modes](#presentation-modes)                                                                                                                                    |
 | `paymentSessionPromise`   | No       | Advanced. A promise that resolves to `{ orderId }` for a one-time payment or `{ vaultSetupToken }` for a save payment. Use it instead of the `createOrder` or `createVaultSetupToken` callback. See [Advanced: `paymentSessionPromise`](#advanced-paymentsessionpromise) |
 
-Call `start()` directly from the click handler, with no `await` before it. Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
+> **Important:** Call `start()` directly from the click handler, with no `await` before it.
+
+Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
 
 ## Pay Later, PayPal Credit, and save payment
 
