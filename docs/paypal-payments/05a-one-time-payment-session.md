@@ -25,9 +25,14 @@ const paymentSessionOptions = {
     // commit: true (default): the buyer approved the final amount, so capture on your server.
     // With commit: false, store the orderId and capture after the buyer confirms on your review page.
     const orderData = await captureOrderRequest({ orderId, fundingSource });
-    // A 2xx response can still be a PENDING capture; check the status before marking the order as paid
+    // A 2xx response doesn't mean the money has moved. Check the capture status.
     const capture = orderData.purchase_units?.[0]?.payments?.captures?.[0];
-    console.log("Capture status", capture?.status);
+    if (capture?.status === "COMPLETED") {
+      console.log("Payment completed", capture.id);
+    } else {
+      // For example PENDING: keep the order open until the outcome is confirmed
+      console.log("Payment not completed yet", capture?.status);
+    }
   },
   onCancel(data) {
     // the buyer closed the checkout without approving
@@ -57,12 +62,12 @@ const paymentSessionOptions = {
 
 Each callback receives an object. The fields below are the ones the samples use.
 
-| Callback            | Receives                              | Fields                                                                                                                        |
-| ------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `createOrder(data)` | `{ fundingSource }`                   | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`, `"paylater"` or `"credit"`                     |
-| `onApprove(data)`   | `{ orderId, payerId, fundingSource }` | `orderId`: the approved order to capture. `payerId`: the buyer who approved it. `fundingSource`: the payment method they used |
-| `onCancel(data)`    | `{ orderId }`                         | `orderId`: the order the buyer closed without approving. It can be missing                                                    |
-| `onError(error)`    | `Error`                               | `error.message`: a description of what went wrong                                                                             |
+| Callback            | Receives                              | Fields                                                                                                                                   |
+| ------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `createOrder(data)` | `{ fundingSource }`                   | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`, `"paylater"` or `"credit"`                                |
+| `onApprove(data)`   | `{ orderId, payerId, fundingSource }` | `orderId`: the approved order to capture. `payerId` (optional): the buyer who approved it. `fundingSource`: the payment method they used |
+| `onCancel(data)`    | `{ orderId }`                         | `orderId`: the order the buyer closed without approving. It can be missing                                                               |
+| `onError(error)`    | `Error`                               | `error.message`: a description of what went wrong                                                                                        |
 
 `createOrder` must return `{ orderId }`. The other callbacks don't return any data.
 

@@ -28,6 +28,7 @@ const paymentSessionOptions = {
       vaultSetupToken,
       fundingSource,
     });
+    console.log("Save payment status", status);
   },
   onCancel(data) {
     console.log("onCancel", data);
@@ -38,32 +39,35 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option                    | Required | Description                                                                         |
-| ------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `createVaultSetupToken()` | Yes\*    | Async callback that creates the vault setup token and returns `{ vaultSetupToken }` |
-| `onApprove(data)`         | Yes\*    | Called when the buyer approves saving the payment method                            |
-| `onCancel(data)`          | No       | Called when the buyer cancels                                                       |
-| `onError(error)`          | No       | Called when an error occurs                                                         |
+| Option                        | Required | Description                                                                         |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `createVaultSetupToken(data)` | Yes\*    | Async callback that creates the vault setup token and returns `{ vaultSetupToken }` |
+| `onApprove(data)`             | Yes\*    | Called when the buyer approves saving the payment method                            |
+| `onCancel(data)`              | No       | Called when the buyer cancels                                                       |
+| `onError(error)`              | No       | Called when an error occurs                                                         |
+
+\* `createVaultSetupToken`: a `vaultSetupToken` is required, but you can provide it in other ways than the `createVaultSetupToken` callback. See [Advanced](#advanced-other-ways-to-create-a-vault-setup-token).
+
+\* `onApprove`: required for every presentation mode except `redirect`.
 
 The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
 
 ## Callback data
 
-| Callback          | Receives                             | Fields                                                                                                               |
-| ----------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `onApprove(data)` | `{ vaultSetupToken, fundingSource }` | `vaultSetupToken`: the approved token to exchange on your server. `fundingSource`: the payment method the buyer used |
-| `onCancel(data)`  | `{ vaultSetupToken }`                | `vaultSetupToken`: the token the buyer closed without approving. It can be missing                                   |
-| `onError(error)`  | `Error`                              | `error.message`: a description of what went wrong                                                                    |
+Each callback receives an object. The fields below are the ones the samples use.
 
-`createVaultSetupToken()` must return `{ vaultSetupToken }`.
+| Callback                      | Receives                             | Fields                                                                                                               |
+| ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `createVaultSetupToken(data)` | `{ fundingSource }`                  | `fundingSource`: the payment method the buyer clicked, for example `"paypal"` or `"credit"`                          |
+| `onApprove(data)`             | `{ vaultSetupToken, fundingSource }` | `vaultSetupToken`: the approved token to exchange on your server. `fundingSource`: the payment method the buyer used |
+| `onCancel(data)`              | `{ vaultSetupToken }`                | `vaultSetupToken`: the token the buyer closed without approving. It can be missing                                   |
+| `onError(error)`              | `Error`                              | `error.message`: a description of what went wrong                                                                    |
+
+`createVaultSetupToken` must return `{ vaultSetupToken }`.
 
 `onApprove` is async, and the SDK uses the promise it returns to know whether saving the payment method worked. Let the promise resolve when your server exchanged the token and saved it successfully. If the exchange fails, throw an error so the promise rejects.
 
 > **Important:** Exchange the approved `vaultSetupToken` for a payment token on your server, save it against the customer in your database, and return only a status to the browser. Never send the payment token to the browser. See [Before you begin](./00-before-you-begin.md).
-
-\* `createVaultSetupToken`: a `vaultSetupToken` is required, but you can provide it in other ways than the `createVaultSetupToken` callback. See [Advanced](#advanced-other-ways-to-create-a-vault-setup-token).
-
-\* `onApprove`: required for every presentation mode except `redirect`.
 
 ## Create the session
 

@@ -14,7 +14,7 @@ Everything in Steps 1–7 works in the sandbox. Before you take real payments, g
 
 ## Protect the payment
 
-- [ ] **The server decides the amount.** Your create-order endpoint calculates the total from your own catalog or cart. It never trusts a price sent from the browser.
+- [ ] **One-time payment: the server decides the amount.** Your create-order endpoint calculates the total from your own catalog or cart. It never trusts a price sent from the browser.
 - [ ] **One-time payment: the server captures the order.** The browser only passes the `orderId` to your capture endpoint ([Step 5](./05a-one-time-payment-session.md)).
 - [ ] **One-time payment: the server checks the capture status.** Mark an order as paid only when the capture status is `COMPLETED`. Keep `PENDING` orders open until you confirm the outcome, for example through webhooks.
 - [ ] **Save payment: the server saves the payment token.** Your server stores the payment token against the customer in your database and returns only a status to the browser. The payment token is never logged or sent to the page ([Step 5](./05b-save-payment-session.md)).
