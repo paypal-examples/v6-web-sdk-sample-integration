@@ -2,6 +2,8 @@
 
 A payment session connects a button to the checkout flow. For a one-time payment, the buyer pays for an order. Create the session from the SDK instance ([Step 2](./02-create-the-sdk-instance.md)), passing the callbacks that handle the outcome.
 
+> **Note:** This page teaches a one-time payment with `intent: "CAPTURE"`, with the default `commit: true`, where your server captures the order in `onApprove` (the **Pay Now** flow).
+
 | Payment method   | Method on `sdkInstance`                            |
 | ---------------- | -------------------------------------------------- |
 | PayPal           | `createPayPalOneTimePaymentSession(options)`       |
@@ -20,9 +22,12 @@ const paymentSessionOptions = {
     return { orderId: id };
   },
   async onApprove({ orderId, fundingSource }) {
-    // the buyer approved the payment; capture the order on your server
+    // commit: true (default): the buyer approved the final amount, so capture on your server.
+    // With commit: false, store the orderId and capture after the buyer confirms on your review page.
     const orderData = await captureOrderRequest({ orderId, fundingSource });
-    console.log("Capture result", orderData);
+    // A 2xx response can still be a PENDING capture; check the status before marking the order as paid
+    const capture = orderData.purchase_units?.[0]?.payments?.captures?.[0];
+    console.log("Capture status", capture?.status);
   },
   onCancel(data) {
     // the buyer closed the checkout without approving
@@ -34,15 +39,15 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option                          | Required | Description                                                                                                |
-| ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `createOrder(data)`             | Yes\*    | Async callback that creates the order when the buyer clicks the button                                     |
-| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment. Its promise tells the SDK if the capture worked |
-| `onCancel(data)`                | No       | Called when the buyer cancels                                                                              |
-| `onError(error)`                | No       | Called when an error occurs                                                                                |
-| `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below)                                |
-| `onShippingOptionsChange(data)` | No       | Called when the buyer selects a different shipping option (see below)                                      |
-| `commit`                        | No       | Defaults to `true`; `false` shows Continue (see below)                                                     |
+| Option                          | Required | Description                                                                 |
+| ------------------------------- | -------- | --------------------------------------------------------------------------- |
+| `createOrder(data)`             | Yes\*    | Async callback that creates the order when the buyer clicks the button      |
+| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment (see below)       |
+| `onCancel(data)`                | No       | Called when the buyer cancels                                               |
+| `onError(error)`                | No       | Called when an error occurs                                                 |
+| `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below) |
+| `onShippingOptionsChange(data)` | No       | Called when the buyer selects a different shipping option (see below)       |
+| `commit`                        | No       | Defaults to `true`; `false` shows Continue (see below)                      |
 
 \* `createOrder`: an `orderId` is required, but you can provide it in other ways than the `createOrder` callback. See [Advanced: other ways to create an order](#advanced-other-ways-to-create-an-order).
 
@@ -61,17 +66,17 @@ Each callback receives an object. The fields below are the ones the samples use.
 
 `createOrder` must return `{ orderId }`. The other callbacks don't return any data.
 
-`onApprove` is async, and the SDK uses the promise it returns to know whether the capture worked. Let the promise resolve when your server captured the order successfully. If the capture fails, throw an error so the promise rejects.
+`onApprove` is async, and the SDK uses the promise it returns to know whether your work in it succeeded. With `commit: true`, that work is capturing the order: let the promise resolve when your server captured it, and throw an error if the capture fails so the promise rejects. A 2xx response can still contain a `PENDING` capture, so also check the capture status before you treat the order as paid (see [Before you begin](./00-before-you-begin.md#one-time-payment)).
 
 ## The `createOrder` callback
 
 `createOrder` is how you create the order. The SDK calls it when you call `start()` on the session ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button. Your callback asks your server to create the order, and returns a promise that resolves to `{ orderId }`.
 
-> **Important:** Your server must decide the items and the amount. Don't send a price from the browser to your create-order endpoint, because a buyer can change it. Likewise, capture the order on your server in `onApprove`. See [Before you begin](./00-before-you-begin.md).
+> **Important:** Your server must decide the items and the amount. Don't send a price from the browser to your create-order endpoint, because a buyer can change it. Always capture the order on your server, never in the browser. See [Before you begin](./00-before-you-begin.md).
 
 ## The `commit` option
 
-`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site.
+`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site. It is separate from the order's `intent`: `commit` controls the buyer's checkout experience, while `intent` controls whether your server captures or authorizes.
 
 - `commit: true`: the PayPal Checkout flow shows a **Pay Now** button. The final amount doesn't change after the buyer returns from PayPal, so `onApprove` is where you capture the order.
 - `commit: false`: the PayPal Checkout flow shows a **Continue** button. The final amount might change after the buyer returns, due to shipping, taxes, or other fees. Store the `orderId` from `onApprove`, show the buyer the final amount on your own review page, and capture the order when they confirm.

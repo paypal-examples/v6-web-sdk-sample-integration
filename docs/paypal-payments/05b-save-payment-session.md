@@ -23,7 +23,8 @@ const paymentSessionOptions = {
     return { vaultSetupToken: id };
   },
   async onApprove({ vaultSetupToken, fundingSource }) {
-    const paymentTokenResponse = await createPaymentTokenRequest({
+    // your server saves the payment token and returns only a status
+    const { status } = await createPaymentTokenRequest({
       vaultSetupToken,
       fundingSource,
     });
@@ -44,6 +45,8 @@ const paymentSessionOptions = {
 | `onCancel(data)`          | No       | Called when the buyer cancels                                                       |
 | `onError(error)`          | No       | Called when an error occurs                                                         |
 
+The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
+
 ## Callback data
 
 | Callback          | Receives                             | Fields                                                                                                               |
@@ -54,11 +57,9 @@ const paymentSessionOptions = {
 
 `createVaultSetupToken()` must return `{ vaultSetupToken }`.
 
-`onApprove` is async, and the SDK uses the promise it returns to know whether saving the payment method worked. Let the promise resolve when your server exchanged the token successfully. If the exchange fails, throw an error so the promise rejects.
+`onApprove` is async, and the SDK uses the promise it returns to know whether saving the payment method worked. Let the promise resolve when your server exchanged the token and saved it successfully. If the exchange fails, throw an error so the promise rejects.
 
-> **Important:** Exchange the approved `vaultSetupToken` for a payment token on your server, and keep the payment token on the server. See [Before you begin](./00-before-you-begin.md).
-
-The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
+> **Important:** Exchange the approved `vaultSetupToken` for a payment token on your server, save it against the customer in your database, and return only a status to the browser. Never send the payment token to the browser. See [Before you begin](./00-before-you-begin.md).
 
 \* `createVaultSetupToken`: a `vaultSetupToken` is required, but you can provide it in other ways than the `createVaultSetupToken` callback. See [Advanced](#advanced-other-ways-to-create-a-vault-setup-token).
 

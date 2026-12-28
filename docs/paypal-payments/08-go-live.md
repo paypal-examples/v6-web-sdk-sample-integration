@@ -5,14 +5,19 @@ Everything in Steps 1–7 works in the sandbox. Before you take real payments, g
 ## Switch from sandbox to production
 
 - [ ] **Script URL:** change `https://www.sandbox.paypal.com/web-sdk/v6/core` to `https://www.paypal.com/web-sdk/v6/core` ([Step 1](./01-load-the-sdk-script.md)).
-- [ ] **Credentials:** create a **Live** app in the PayPal developer dashboard, and use its client ID in your page, and its secret key on your server only ([Step 2](./02-create-the-sdk-instance.md)).
-- [ ] **Server environment:** point your server's PayPal API calls at the live environment, not the sandbox.
+- [ ] **Live app:** create a **Live** app in the PayPal developer dashboard. Its secret key stays on your server only.
+- [ ] **Browser authentication** ([Step 2](./02-create-the-sdk-instance.md)), for the flow you integrated:
+  - **One-time payment:** use the Live app's client ID in your page.
+  - **Save payment:** your server mints a fresh client token using the Live app's credentials and the live API environment, and your page passes it to `createInstance()`. A sandbox client token won't work in production.
+- [ ] **Server environment:** point all of your server's PayPal API calls at the live environment, not the sandbox.
 - [ ] **Remove sandbox-only options:** delete `debug=true` from the script URL and `testBuyerCountry` from `createInstance()`.
 
 ## Protect the payment
 
 - [ ] **The server decides the amount.** Your create-order endpoint calculates the total from your own catalog or cart. It never trusts a price sent from the browser.
-- [ ] **The server captures the order.** The browser only passes the `orderId` to your capture endpoint ([Step 5](./05a-one-time-payment-session.md)).
+- [ ] **One-time payment: the server captures the order.** The browser only passes the `orderId` to your capture endpoint ([Step 5](./05a-one-time-payment-session.md)).
+- [ ] **One-time payment: the server checks the capture status.** Mark an order as paid only when the capture status is `COMPLETED`. Keep `PENDING` orders open until you confirm the outcome, for example through webhooks.
+- [ ] **Save payment: the server saves the payment token.** Your server stores the payment token against the customer in your database and returns only a status to the browser. The payment token is never logged or sent to the page ([Step 5](./05b-save-payment-session.md)).
 - [ ] **No secrets in the page.** The secret key, access tokens for your server, and any other credentials stay on the server.
 - [ ] **Serve the page over HTTPS.**
 

@@ -63,10 +63,9 @@ const paymentSessionOptions = {
     return { vaultSetupToken: id };
   },
   async onApprove({ vaultSetupToken }) {
-    const { paymentTokenId, customerId } = await createPaymentTokenRequest({
-      vaultSetupToken,
-    });
-    console.log("Vaulted", { paymentTokenId, customerId });
+    // Your server stores the payment token and returns only a status
+    const { status } = await createPaymentTokenRequest({ vaultSetupToken });
+    console.log("Save payment status", status);
   },
   onCancel(data) {
     console.log("onCancel", data);
@@ -108,7 +107,9 @@ async function createVaultSetupTokenRequest() {
   return response.json();
 }
 
-// Your server exchanges the vault setup token for a payment token
+// Your server exchanges the vault setup token for a payment token, saves it
+// against the signed-in customer in your database, and responds with a status
+// only, for example { status: "SUCCESS" }. The payment token never reaches the browser.
 async function createPaymentTokenRequest({ vaultSetupToken }) {
   const response = await fetch("/paypal-api/vault/payment-token/create", {
     method: "POST",

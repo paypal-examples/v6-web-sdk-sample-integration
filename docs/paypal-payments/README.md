@@ -4,6 +4,8 @@ The goal of this step-by-step guide is to help you successfully integrate the `p
 
 By the end, your page can offer eligible PayPal payment methods and complete either a one-time payment or a save payment (vault) flow.
 
+> **Note:** The one-time payment path in this guide teaches the most common pattern: an order created with `intent: "CAPTURE"` that is captured as soon as the buyer approves it, often called the **Pay Now** flow. The Orders API also supports `intent: "AUTHORIZE"`, which holds the funds so you can capture them later, for a different amount. This guide doesn't walk through that flow. See [Before you begin](./00-before-you-begin.md#which-payment-flow-this-guide-teaches).
+
 ## Steps
 
 Start with [Before you begin](00-before-you-begin.md) to set up your PayPal app and the server endpoints this guide relies on.
