@@ -1,5 +1,5 @@
 // The vault ID is a long-lived server-side value and is never exposed to
-// the browser. The client only identifies the buyer by target customer ID.
+// the browser. The client only identifies the buyer by customer ID.
 let targetCustomerId = "";
 
 // Set when the buyer approves an order through the saved payment method
@@ -47,8 +47,6 @@ async function initializePayPal() {
       });
       return;
     }
-
-    await showVaultStatus(targetCustomerId);
 
     const clientToken = await getBrowserSafeClientToken({ targetCustomerId });
     const sdkInstance = await window.paypal.createInstance({
@@ -155,36 +153,16 @@ async function configurePayPalButton(sdkInstance) {
   });
 }
 
-// Server-side check of the customer's vault. The response never includes
-// vault IDs, only whether something is vaulted and which payment sources.
-async function showVaultStatus(customerId) {
-  const response = await fetch(
-    `/paypal-api/vault/status?customerId=${encodeURIComponent(customerId)}`,
-  );
-  if (!response.ok) {
-    renderAlert({
-      type: "warning",
-      message: `Unable to check vault status (HTTP ${response.status})`,
-    });
-    return;
-  }
-  const { hasVaultedPaymentMethod, paymentSources } = await response.json();
-  renderAlert({
-    type: hasVaultedPaymentMethod ? "info" : "warning",
-    message: hasVaultedPaymentMethod
-      ? `Customer has vaulted payment methods: ${paymentSources.join(", ")}`
-      : "No vaulted payment methods found for this customer",
+// The server looks up the customer's PayPal vault ID and includes it in
+// the client token. The vault ID is never sent to the browser.
+async function getBrowserSafeClientToken({ targetCustomerId }) {
+  const queryParams = new URLSearchParams({
+    customerId: targetCustomerId,
+    paymentSource: "paypal",
   });
-}
-
-async function getBrowserSafeClientToken({ targetCustomerId } = {}) {
-  const queryParams = new URLSearchParams();
-  if (targetCustomerId) {
-    queryParams.append("targetCustomerId", targetCustomerId);
-  }
 
   const response = await fetch(
-    `/paypal-api/auth/browser-safe-client-token?${queryParams.toString()}`,
+    `/paypal-api/auth/browser-safe-client-token-for-customer?${queryParams.toString()}`,
     {
       method: "GET",
       headers: {
@@ -192,12 +170,12 @@ async function getBrowserSafeClientToken({ targetCustomerId } = {}) {
       },
     },
   );
+  const data = await response.json();
   if (!response.ok) {
-    throw new Error("Failed to fetch client token");
+    throw new Error(data?.error ?? "Failed to fetch client token");
   }
-  const { accessToken } = await response.json();
 
-  return accessToken;
+  return data.accessToken;
 }
 
 async function createOrder() {

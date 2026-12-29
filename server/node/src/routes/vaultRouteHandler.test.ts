@@ -6,29 +6,11 @@ import {
   createSetupTokenForPayPalSavePaymentRouteHandler,
   createSetupTokenForCardSavePaymentRouteHandler,
   createPaymentTokenRouteHandler,
-  getVaultStatusRouteHandler,
 } from "./vaultRouteHandler";
 
 import errorMiddleware from "../middleware/errorMiddleware";
 
-const {
-  createSetupTokenMock,
-  createPaymentTokenMock,
-  listCustomerPaymentTokensMock,
-} = vi.hoisted(() => {
-  const listCustomerPaymentTokensMock = vi.fn().mockResolvedValue({
-    statusCode: 200,
-    result: {
-      totalItems: 2,
-      customer: { id: "BygeLlrpZF" },
-      paymentTokens: [
-        { id: "8kk8451t", paymentSource: { paypal: {} } },
-        { id: "9zz1234x", paymentSource: { card: {} } },
-      ],
-      links: [{ rel: "self", href: "https://api-m.paypal.com/v3/vault" }],
-    },
-  });
-
+const { createSetupTokenMock, createPaymentTokenMock } = vi.hoisted(() => {
   const createSetupTokenMock = vi.fn().mockResolvedValue({
     statusCode: 201,
     result: {
@@ -80,7 +62,6 @@ const {
   return {
     createSetupTokenMock,
     createPaymentTokenMock,
-    listCustomerPaymentTokensMock,
   };
 });
 
@@ -92,7 +73,6 @@ vi.mock("@paypal/paypal-server-sdk", async () => {
       class {
         createSetupToken = createSetupTokenMock;
         createPaymentToken = createPaymentTokenMock;
-        listCustomerPaymentTokens = listCustomerPaymentTokensMock;
       },
     ),
   };
@@ -245,37 +225,5 @@ describe("createPaymentTokenRouteHandler", () => {
         ),
       }),
     );
-  });
-});
-
-describe("getVaultStatusRouteHandler", () => {
-  let app: Express;
-
-  beforeEach(() => {
-    app = express();
-    app.get("/paypal-api/vault/status", getVaultStatusRouteHandler);
-    app.use(errorMiddleware);
-  });
-
-  test("should return vault status without vault ids", async () => {
-    const response = await request(app).get(
-      "/paypal-api/vault/status?customerId=BygeLlrpZF",
-    );
-
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
-      customerId: "BygeLlrpZF",
-      hasVaultedPaymentMethod: true,
-      paymentSources: ["paypal", "card"],
-    });
-    expect(JSON.stringify(response.body)).not.toContain("8kk8451t");
-    expect(listCustomerPaymentTokensMock).toHaveBeenCalledWith({
-      customerId: "BygeLlrpZF",
-    });
-  });
-
-  test("should reject a missing customerId", async () => {
-    const response = await request(app).get("/paypal-api/vault/status");
-    expect(response.status).toBeGreaterThanOrEqual(400);
   });
 });

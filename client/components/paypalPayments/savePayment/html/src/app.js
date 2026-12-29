@@ -41,12 +41,11 @@ const paymentSessionOptions = {
     );
     console.log("Create payment token response: ", createPaymentTokenResponse);
     const { customerId } = createPaymentTokenResponse;
-    const savedPaymentMethodsUrl = `/client/components/paypalPayments/savedPaymentMethods/html/src/index.html?customerId=${encodeURIComponent(customerId)}`;
     renderAlert({
       type: "success",
-      message: `Vaulted! customerId: ${customerId} — `,
-      link: { href: savedPaymentMethodsUrl, text: "Try the saved payment methods demo" },
+      message: `Successfully vaulted! customerId: ${customerId}`,
     });
+    showSavedPaymentMethodsLink(customerId);
   },
   onCancel(data) {
     renderAlert({ type: "warning", message: "onCancel() callback called" });
@@ -126,18 +125,25 @@ async function createPaymentTokenRequest(vaultSetupToken) {
   return data;
 }
 
-function renderAlert({ type, message, link }) {
+// Points the "next steps" link at the Saved Payment Methods demo with the
+// new customerId in the query string so that demo is prefilled.
+function showSavedPaymentMethodsLink(customerId) {
+  const link = document.querySelector("#saved-payment-methods-link");
+  const url = new URL(link.href);
+  url.searchParams.set("customerId", customerId);
+  link.href = url.toString();
+
+  document.querySelector("#next-steps-customer").textContent =
+    `Your customer ID is ${customerId}. `;
+  document.querySelector("#next-steps").classList.add("ready");
+}
+
+function renderAlert({ type, message }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
     return;
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.replaceChildren(document.createTextNode(message));
-  if (link) {
-    const anchor = document.createElement("a");
-    anchor.href = link.href;
-    anchor.textContent = link.text;
-    alertComponentElement.appendChild(anchor);
-  }
+  alertComponentElement.innerText = message;
 }

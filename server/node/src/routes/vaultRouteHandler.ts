@@ -110,36 +110,6 @@ export async function createPaymentTokenRouteHandler(
   }
 }
 
-const VaultStatusQuerySchema = z.object({
-  customerId: z.string().min(1),
-});
-
-// Reports whether a customer has vaulted payment methods. Payment token
-// ids (vault IDs) and links are intentionally omitted from the response.
-export async function getVaultStatusRouteHandler(
-  request: Request,
-  response: Response,
-) {
-  const { customerId } = VaultStatusQuerySchema.parse(request.query);
-
-  const { result, statusCode } = await vaultController.listCustomerPaymentTokens(
-    { customerId },
-  );
-
-  const paymentTokens = result.paymentTokens ?? [];
-  const paymentSources = [
-    ...new Set(
-      paymentTokens.flatMap((token) => Object.keys(token.paymentSource ?? {})),
-    ),
-  ];
-
-  response.status(statusCode).json({
-    customerId,
-    hasVaultedPaymentMethod: paymentTokens.length > 0,
-    paymentSources,
-  });
-}
-
 async function savePaymentTokenToDatabase(
   _paymentTokenResponse: PaymentTokenResponse,
 ) {

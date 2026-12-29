@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   clientTokenRouteHandler,
+  clientTokenForCustomerRouteHandler,
   clientIdRouteHandler,
 } from "./authRouteHandler";
 
@@ -23,7 +24,6 @@ import {
   createSetupTokenForPayPalSavePaymentRouteHandler,
   createSetupTokenForCardSavePaymentRouteHandler,
   createPaymentTokenRouteHandler,
-  getVaultStatusRouteHandler,
 } from "./vaultRouteHandler";
 
 import { createSubscriptionRouteHandler } from "./subscriptionsRouteHandler";
@@ -35,6 +35,11 @@ const router = Router();
 router.get(
   "/paypal-api/auth/browser-safe-client-token",
   clientTokenRouteHandler,
+);
+
+router.get(
+  "/paypal-api/auth/browser-safe-client-token-for-customer",
+  clientTokenForCustomerRouteHandler,
 );
 
 router.get("/paypal-api/auth/browser-safe-client-id", clientIdRouteHandler);
@@ -105,8 +110,6 @@ router.post(
   "/paypal-api/vault/payment-token/create",
   createPaymentTokenRouteHandler,
 );
-
-router.get("/paypal-api/vault/status", getVaultStatusRouteHandler);
 
 router.post(
   "/paypal-api/billing/create-subscription",

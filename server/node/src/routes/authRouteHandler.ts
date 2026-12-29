@@ -1,4 +1,7 @@
-import { OAuthAuthorizationController } from "@paypal/paypal-server-sdk";
+import {
+  OAuthAuthorizationController,
+  VaultController,
+} from "@paypal/paypal-server-sdk";
 import { z } from "zod/v4";
 import type { Request, Response } from "express";
 
@@ -8,10 +11,18 @@ const { DOMAINS, PAYPAL_SANDBOX_CLIENT_ID, PAYPAL_SANDBOX_CLIENT_SECRET } =
   process.env;
 
 const oAuthAuthorizationController = new OAuthAuthorizationController(client);
+const vaultController = new VaultController(client);
 
 const ClientTokenQuerySchema = z.object({
   targetCustomerId: z.string().optional(),
   vaultId: z.string().optional(),
+});
+
+const ClientTokenForCustomerQuerySchema = z.object({
+  // NOTE: in production, derive the customer ID from the authenticated
+  // session instead of accepting it from the caller.
+  customerId: z.string().min(1),
+  paymentSource: z.enum(["paypal", "card", "venmo", "applePay"]),
 });
 
 // the OAuthToken interface is too general
@@ -23,17 +34,17 @@ type ClientToken = {
   tokenType: string;
 };
 
-export async function clientTokenRouteHandler(
-  request: Request,
-  response: Response,
-) {
+async function requestClientToken({
+  targetCustomerId,
+  vaultId,
+}: {
+  targetCustomerId?: string;
+  vaultId?: string;
+}) {
   const auth = Buffer.from(
     `${PAYPAL_SANDBOX_CLIENT_ID}:${PAYPAL_SANDBOX_CLIENT_SECRET}`,
   ).toString("base64");
 
-  const { targetCustomerId, vaultId } = ClientTokenQuerySchema.parse(
-    request.query,
-  );
   let claimKey = "vault_id";
   if (vaultId?.startsWith("B-")) {
     claimKey = "billing_agreement_id";
@@ -64,6 +75,56 @@ export async function clientTokenRouteHandler(
     scope: String(scope),
     tokenType,
   };
+
+  return { transformedResult, statusCode };
+}
+
+export async function clientTokenRouteHandler(
+  request: Request,
+  response: Response,
+) {
+  const { targetCustomerId, vaultId } = ClientTokenQuerySchema.parse(
+    request.query,
+  );
+
+  const { transformedResult, statusCode } = await requestClientToken({
+    targetCustomerId,
+    vaultId,
+  });
+
+  response.status(statusCode).json(transformedResult);
+}
+
+// Looks up the customer's vault ID server-side and includes it in the
+// client token. The vault ID is never returned to the browser.
+export async function clientTokenForCustomerRouteHandler(
+  request: Request,
+  response: Response,
+) {
+  const { customerId, paymentSource } = ClientTokenForCustomerQuerySchema.parse(
+    request.query,
+  );
+
+  const { result } = await vaultController.listCustomerPaymentTokens({
+    customerId,
+  });
+
+  // If more than one token exists for the payment source, use the first.
+  const vaultId = result.paymentTokens?.find(
+    (token) => token.paymentSource?.[paymentSource],
+  )?.id;
+
+  if (!vaultId) {
+    response.status(404).json({
+      error: `No vaulted ${paymentSource} payment method found for this customer`,
+    });
+    return;
+  }
+
+  const { transformedResult, statusCode } = await requestClientToken({
+    targetCustomerId: customerId,
+    vaultId,
+  });
 
   response.status(statusCode).json(transformedResult);
 }
