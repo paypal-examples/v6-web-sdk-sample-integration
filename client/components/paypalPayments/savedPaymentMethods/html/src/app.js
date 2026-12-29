@@ -1,3 +1,8 @@
+// The customer ID currently in use. When the buyer never clicks the saved
+// payment method component, the submit button uses it to create an order
+// (the server looks up the vault ID).
+let activeCustomerId;
+
 // Set when the buyer approves an order through the saved payment method
 // component. The submit button captures this order.
 let approvedOrderId;
@@ -10,7 +15,7 @@ let editSavedPaymentSession;
 async function onPayPalWebSdkLoaded() {
   document
     .querySelector("#set-customer-config")
-    .addEventListener("click", initializePayPal);
+    .addEventListener("click", initializeSdkForCustomer);
 
   document
     .querySelector("#submit-button")
@@ -26,26 +31,24 @@ async function onPayPalWebSdkLoaded() {
       customerIdFromUrl.trim();
   }
 
-  await initializePayPal();
+  await initializeSdkForCustomer();
 }
 
-async function initializePayPal() {
+async function initializeSdkForCustomer() {
   try {
     // Changing the customer invalidates any order approved for the
     // previous customer and any session built from their client token.
     approvedOrderId = undefined;
+    activeCustomerId = undefined;
     editSavedPaymentSession = undefined;
+    // Hide the icon, text, saved payment method component and credit
+    // messaging together; they are revealed together once ready.
+    document.querySelector(".buttons-container").setAttribute("hidden", "");
     document.querySelector("#saved-payment-method").setAttribute("hidden", "");
 
     const targetCustomerId = document
       .querySelector("#target-customer-id")
       .value.trim();
-
-    // Only render the PayPal icon/text and component once a customer ID
-    // is set; otherwise the alert takes their place.
-    document
-      .querySelector(".buttons-container")
-      .toggleAttribute("hidden", !targetCustomerId);
 
     if (!targetCustomerId) {
       renderAlert({
@@ -54,6 +57,8 @@ async function initializePayPal() {
       });
       return;
     }
+
+    activeCustomerId = targetCustomerId;
 
     const clientToken = await getBrowserSafeClientTokenRequest({
       targetCustomerId,
@@ -84,11 +89,11 @@ async function initializePayPal() {
       return;
     }
 
-    configureSavedPaymentMethodComponent(sdkInstance);
+    configureSavedPaymentMethodsComponent(sdkInstance);
   } catch (error) {
     renderAlert({
       type: "danger",
-      message: `Failed to initialize the PayPal Web SDK: ${error.message}`,
+      message: `Failed to configure the PayPal Web SDK: ${error.message}`,
     });
     console.error(error);
   }
@@ -112,7 +117,7 @@ const paymentSessionOptions = {
     console.log("onApprove", data);
     approvedOrderId = data.orderId;
     renderAlert({
-      type: "success",
+      type: "info",
       message: `Payment method successfully updated for order ${data.orderId} — click "Submit Order" to capture it.`,
     });
   },
@@ -132,7 +137,7 @@ const paymentSessionOptions = {
   },
 };
 
-function configureSavedPaymentMethodComponent(sdkInstance) {
+function configureSavedPaymentMethodsComponent(sdkInstance) {
   editSavedPaymentSession = sdkInstance.createPayPalEditSavedPaymentSession(
     paymentSessionOptions,
   );
@@ -147,7 +152,11 @@ function configureSavedPaymentMethodComponent(sdkInstance) {
   const savedPaymentMethodComponent = document.querySelector(
     "#saved-payment-method",
   );
+  // Reveal everything at the same time, only after the session and
+  // messaging are ready. Until then (or on any failure) the alert is
+  // shown in this spot instead.
   savedPaymentMethodComponent.removeAttribute("hidden");
+  document.querySelector(".buttons-container").removeAttribute("hidden");
 
   // This function runs again each time the buyer sets a new customer ID,
   // but the click listener only needs to be attached once.
@@ -174,24 +183,40 @@ async function onSubmitOrder() {
   submitButton.disabled = true;
 
   try {
-    if (!approvedOrderId) {
+    if (!activeCustomerId) {
       renderAlert({
         type: "warning",
-        message:
-          "No order to submit — click the saved payment method to approve an order first.",
+        message: "Enter a target customer ID and click Set first.",
       });
       return;
     }
 
-    const captureOrderData = await captureOrderRequest({
-      orderId: approvedOrderId,
-    });
+    let orderId = approvedOrderId;
+    let orderData;
+
+    if (!orderId) {
+      // The buyer never clicked the saved payment method component, so
+      // create the order directly. The server looks up the vault ID, and
+      // the order can come back COMPLETED with nothing left to capture.
+      const createOrderData = await createOrderRequest({
+        customerId: activeCustomerId,
+      });
+      orderId = createOrderData.id;
+      if (createOrderData.status === "COMPLETED") {
+        orderData = createOrderData;
+      }
+    }
+
+    if (!orderData) {
+      orderData = await captureOrderRequest({ orderId });
+    }
+
     approvedOrderId = undefined;
     renderAlert({
       type: "success",
-      message: `Order successfully captured! ${captureOrderData.id}`,
+      message: `Order successfully captured! ${orderData.id}`,
     });
-    console.log("Capture order result", captureOrderData);
+    console.log("Capture order result", orderData);
   } catch (error) {
     renderAlert({
       type: "danger",
@@ -229,7 +254,7 @@ async function getBrowserSafeClientTokenRequest({ targetCustomerId }) {
   return data.accessToken;
 }
 
-async function createOrderRequest() {
+async function createOrderRequest({ customerId } = {}) {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-paypal-saved-payment-methods",
     {
@@ -237,6 +262,7 @@ async function createOrderRequest() {
       headers: {
         "Content-Type": "application/json",
       },
+      body: JSON.stringify(customerId ? { customerId } : {}),
     },
   );
   const data = await response.json();

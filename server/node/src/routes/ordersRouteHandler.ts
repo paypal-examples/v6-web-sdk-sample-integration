@@ -9,6 +9,7 @@ import {
   ProcessingInstruction,
   ShippingType,
   StoreInVaultInstruction,
+  VaultController,
 } from "@paypal/paypal-server-sdk";
 import { z } from "zod/v4";
 import { randomUUID } from "node:crypto";
@@ -18,6 +19,7 @@ import { client } from "../paypalServerSdkClient";
 import { getAllProducts, getProduct } from "../productCatalog";
 
 const ordersController = new OrdersController(client);
+const vaultController = new VaultController(client);
 
 const allProducts = getAllProducts();
 const allSkus = allProducts.map(({ sku }) => sku);
@@ -253,14 +255,30 @@ export async function createOrderForSavedPaymentMethodsRouteHandler(
   request: Request,
   response: Response,
 ) {
-  const {
-    currencyCode,
-    totalAmount,
-    items,
-    intent,
-    processingInstruction,
-    vaultId,
-  } = OneTimePaymentSchema.parse(request.body ?? {});
+  const { currencyCode, totalAmount, items, intent, processingInstruction } =
+    OneTimePaymentSchema.parse(request.body ?? {});
+  // The browser only knows the customer ID. When it is provided, the
+  // vault ID is looked up here so it never leaves the server.
+  const { customerId } = z
+    .object({ customerId: z.string().min(1).optional() })
+    .parse(request.body ?? {});
+
+  let vaultId: string | undefined;
+  if (customerId) {
+    const { result: vaultResult } =
+      await vaultController.listCustomerPaymentTokens({ customerId });
+    // If more than one PayPal token exists, use the first.
+    vaultId = vaultResult.paymentTokens?.find(
+      (token) => token.paymentSource?.paypal,
+    )?.id;
+
+    if (!vaultId) {
+      response.status(404).json({
+        error: "No vaulted paypal payment method found for this customer",
+      });
+      return;
+    }
+  }
 
   const orderRequestBody = {
     intent,
@@ -280,6 +298,8 @@ export async function createOrderForSavedPaymentMethodsRouteHandler(
         items,
       },
     ],
+    // Creating an order with a vault ID charges the saved payment method
+    // immediately, so the order can come back COMPLETED.
     ...(vaultId && {
       paymentSource: {
         paypal: {

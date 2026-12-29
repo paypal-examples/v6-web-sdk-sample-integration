@@ -11,57 +11,60 @@ import {
 
 import errorMiddleware from "../middleware/errorMiddleware";
 
-const { createOrderMock, captureOrderMock } = vi.hoisted(() => {
-  const createOrderMock = vi.fn().mockResolvedValue({
-    statusCode: 201,
-    result: {
-      id: "53S42029KD820825W",
-      status: "CREATED",
-      links: [
-        {
-          href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
-          rel: "self",
-          method: "GET",
-        },
-        {
-          href: "https://www.sandbox.paypal.com/checkoutnow?token=53S42029KD820825W",
-          rel: "approve",
-          method: "GET",
-        },
-        {
-          href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
-          rel: "update",
-          method: "PATCH",
-        },
-        {
-          href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W/capture",
-          rel: "capture",
-          method: "POST",
-        },
-      ],
-    },
-  });
+const { createOrderMock, captureOrderMock, listCustomerPaymentTokensMock } =
+  vi.hoisted(() => {
+    const listCustomerPaymentTokensMock = vi.fn();
+    const createOrderMock = vi.fn().mockResolvedValue({
+      statusCode: 201,
+      result: {
+        id: "53S42029KD820825W",
+        status: "CREATED",
+        links: [
+          {
+            href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
+            rel: "self",
+            method: "GET",
+          },
+          {
+            href: "https://www.sandbox.paypal.com/checkoutnow?token=53S42029KD820825W",
+            rel: "approve",
+            method: "GET",
+          },
+          {
+            href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
+            rel: "update",
+            method: "PATCH",
+          },
+          {
+            href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W/capture",
+            rel: "capture",
+            method: "POST",
+          },
+        ],
+      },
+    });
 
-  const captureOrderMock = vi.fn().mockResolvedValue({
-    statusCode: 201,
-    result: {
-      id: "53S42029KD820825W",
-      status: "COMPLETED",
-      links: [
-        {
-          href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
-          rel: "self",
-          method: "GET",
-        },
-      ],
-    },
-  });
+    const captureOrderMock = vi.fn().mockResolvedValue({
+      statusCode: 201,
+      result: {
+        id: "53S42029KD820825W",
+        status: "COMPLETED",
+        links: [
+          {
+            href: "https://api.sandbox.paypal.com/v2/checkout/orders/53S42029KD820825W",
+            rel: "self",
+            method: "GET",
+          },
+        ],
+      },
+    });
 
-  return {
-    createOrderMock,
-    captureOrderMock,
-  };
-});
+    return {
+      createOrderMock,
+      captureOrderMock,
+      listCustomerPaymentTokensMock,
+    };
+  });
 
 vi.mock("@paypal/paypal-server-sdk", async () => {
   const actual = await vi.importActual("@paypal/paypal-server-sdk");
@@ -71,6 +74,11 @@ vi.mock("@paypal/paypal-server-sdk", async () => {
       class {
         createOrder = createOrderMock;
         captureOrder = captureOrderMock;
+      },
+    ),
+    VaultController: vi.fn(
+      class {
+        listCustomerPaymentTokens = listCustomerPaymentTokensMock;
       },
     ),
   };
@@ -384,25 +392,68 @@ describe("createOrderForSavedPaymentMethodsRouteHandler", () => {
     );
   });
 
-  test("should include paymentSource.paypal.vaultId when vaultId is provided", async () => {
+  test("should look up the vault id by customerId and include it in the order", async () => {
+    listCustomerPaymentTokensMock.mockResolvedValueOnce({
+      statusCode: 200,
+      result: {
+        paymentTokens: [
+          { id: "card-token", paymentSource: { card: {} } },
+          { id: "first-paypal", paymentSource: { paypal: {} } },
+          { id: "second-paypal", paymentSource: { paypal: {} } },
+        ],
+      },
+    });
+
     const response = await request(app)
       .post(
         "/paypal-api/checkout/orders/create-order-for-paypal-saved-payment-methods",
       )
-      .send({ vaultId: "sample-vault-id" });
+      .send({ customerId: "cust123" });
 
     expect(response.status).toBe(201);
+    expect(listCustomerPaymentTokensMock).toHaveBeenCalledWith({
+      customerId: "cust123",
+    });
     expect(createOrderMock).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
-          paymentSource: {
-            paypal: {
-              vaultId: "sample-vault-id",
-            },
-          },
+          paymentSource: { paypal: { vaultId: "first-paypal" } },
         }),
       }),
     );
+  });
+
+  test("should ignore a vaultId sent by the client", async () => {
+    createOrderMock.mockClear();
+    await request(app)
+      .post(
+        "/paypal-api/checkout/orders/create-order-for-paypal-saved-payment-methods",
+      )
+      .send({ vaultId: "client-supplied" });
+
+    const bodyWithoutPaymentSource = expect.not.objectContaining({
+      paymentSource: expect.anything(),
+    });
+    expect(createOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({ body: bodyWithoutPaymentSource }),
+    );
+  });
+
+  test("should return 404 when the customer has no vaulted paypal token", async () => {
+    createOrderMock.mockClear();
+    listCustomerPaymentTokensMock.mockResolvedValueOnce({
+      statusCode: 200,
+      result: { paymentTokens: [] },
+    });
+
+    const response = await request(app)
+      .post(
+        "/paypal-api/checkout/orders/create-order-for-paypal-saved-payment-methods",
+      )
+      .send({ customerId: "cust123" });
+
+    expect(response.status).toBe(404);
+    expect(createOrderMock).not.toHaveBeenCalled();
   });
 });
 
