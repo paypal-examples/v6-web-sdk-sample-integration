@@ -14,6 +14,23 @@
         max-width: 50rem;
         margin-top: 4rem;
       }
+      .next-steps {
+        max-width: 50rem;
+        margin-top: 2rem;
+        padding: 0.75rem 1rem;
+        background-color: #f0f7ff;
+        border-left: 3px solid #0070ba;
+        border-radius: 4px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .next-steps[hidden] {
+        display: none;
+      }
+      .next-steps h2 {
+        margin-top: 0;
+        font-size: 1.1rem;
+      }
     </style>
     <link rel="stylesheet" href="/client/shared/styles.css" />
   </head>
@@ -29,6 +46,24 @@
       <paypal-button id="paypal-button" hidden></paypal-button>
     </div>
     <alert-component></alert-component>
+
+    <section id="next-steps" class="next-steps" hidden>
+      <h2>Next step: try the Saved Payment Methods component</h2>
+      <p>
+        Once a PayPal payment method is vaulted, returning buyers can preview
+        and edit it with the
+        <code>paypal-saved-payment-methods</code> component. The vault ID stays
+        on your server; the browser only needs the customer ID.
+      </p>
+      <p>
+        <span id="next-steps-customer"></span>
+        <a
+          id="saved-payment-methods-link"
+          href="/client/components/paypalPayments/savedPaymentMethods/html/src/index.html"
+          >Open the Saved Payment Methods demo</a
+        >
+      </p>
+    </section>
 
     <script src="app.js"></script>
 

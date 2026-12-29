@@ -5,14 +5,17 @@
     <title>PayPal Payments - Saved Payment Methods Flow - PayPal Web SDK</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      .buttons-container {
+      .paypal-saved-payment-methods-container {
         display: flex;
         flex-direction: row;
         align-items: center;
         flex-wrap: wrap;
         gap: 0.75rem;
+        /* Constant height, before and after the content renders, so the
+           content below never jumps. */
+        min-height: 4.25rem;
       }
-      .buttons-container span {
+      .paypal-saved-payment-methods-container span {
         font-weight: bold;
       }
       #paypal-message {
@@ -21,9 +24,16 @@
            with the "PayPal" label above it */
         margin-left: calc(45px + 0.75rem);
       }
+      .paypal-saved-payment-methods-container[hidden] {
+        display: none;
+      }
+      /* While loading, reserve the space but stay invisible. */
+      .paypal-saved-payment-methods-container[data-loading] {
+        visibility: hidden;
+      }
       alert-component {
         max-width: 50rem;
-        margin-top: 4rem;
+        margin: 1rem 0 1.5rem;
       }
       .note {
         max-width: 50rem;
@@ -66,7 +76,7 @@
         outline: none;
         border-color: #0070ba;
       }
-      #set-vault-config,
+      #set-customer-config,
       #submit-button {
         max-width: 225px;
         height: 48px;
@@ -99,27 +109,17 @@
       and edit the payment method as needed.
     </p>
     <p class="note">
-      Need a Vault ID or Customer ID to try this flow? Run the
+      Need a Customer ID to try this flow? Run the
       <a
         href="/client/components/paypalPayments/savePayment/html/src/index.html"
         >PayPal Save Payment (vault without purchase)</a
       >
-      example first — after approving, it returns a <code>customerId</code> and
-      a <code>paymentTokenId</code> (vault ID).
-      <strong>Only one is needed</strong>: enter either the vault ID or the
-      target customer ID below (not both).
+      example first — after approving, it links back here with the
+      <code>customerId</code> in the query string
+      (<code>?customerId=...</code>), or you can enter it below.
     </p>
 
     <div class="vault-config">
-      <div class="custom-field">
-        <label class="field-label" for="vault-id">Vault ID:</label>
-        <input
-          type="text"
-          id="vault-id"
-          class="field-input"
-          placeholder="Enter vault ID"
-        />
-      </div>
       <div class="custom-field">
         <label class="field-label" for="target-customer-id"
           >Target Customer ID:</label
@@ -131,10 +131,14 @@
           placeholder="Enter target customer ID"
         />
       </div>
-      <button type="button" id="set-vault-config">Set</button>
+      <button type="button" id="set-customer-config">Set</button>
     </div>
 
-    <div class="buttons-container">
+    <!-- Shows the "enter a customer ID" prompt in place of the PayPal
+         button area until a customer ID is set, then all later status. -->
+    <alert-component></alert-component>
+
+    <div class="paypal-saved-payment-methods-container" hidden>
       <paypal-monogram class="paypal-white"></paypal-monogram>
       <span>PayPal</span>
       <paypal-saved-payment-methods
@@ -151,8 +155,6 @@
     </div>
 
     <button type="button" id="submit-button">Submit Order</button>
-
-    <alert-component></alert-component>
 
     <script src="app.js"></script>
 

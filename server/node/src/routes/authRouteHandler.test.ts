@@ -4,12 +4,18 @@ import express, { type Express } from "express";
 
 import {
   clientTokenRouteHandler,
+  clientTokenForCustomerRouteHandler,
   clientIdRouteHandler,
 } from "./authRouteHandler";
 
+const { requestTokenMock, listCustomerPaymentTokensMock } = vi.hoisted(() => ({
+  requestTokenMock: vi.fn(),
+  listCustomerPaymentTokensMock: vi.fn(),
+}));
+
 vi.mock("@paypal/paypal-server-sdk", async () => {
   const actual = await vi.importActual("@paypal/paypal-server-sdk");
-  const requestTokenMock = vi.fn().mockResolvedValue({
+  requestTokenMock.mockResolvedValue({
     statusCode: 200,
     result: {
       accessToken: "fakeValue",
@@ -25,6 +31,11 @@ vi.mock("@paypal/paypal-server-sdk", async () => {
     OAuthAuthorizationController: vi.fn(
       class {
         requestToken = requestTokenMock;
+      },
+    ),
+    VaultController: vi.fn(
+      class {
+        listCustomerPaymentTokens = listCustomerPaymentTokensMock;
       },
     ),
   };
@@ -54,6 +65,61 @@ describe("clientTokenRouteHandler", () => {
         expiresIn: 900,
       }),
     );
+  });
+});
+
+describe("clientTokenForCustomerRouteHandler", () => {
+  let app: Express;
+  const path = "/paypal-api/auth/browser-safe-client-token-for-customer";
+
+  beforeEach(() => {
+    app = express();
+    app.get(path, clientTokenForCustomerRouteHandler);
+    requestTokenMock.mockClear();
+    listCustomerPaymentTokensMock.mockReset();
+    listCustomerPaymentTokensMock.mockResolvedValue({
+      statusCode: 200,
+      result: {
+        paymentTokens: [
+          { id: "card-token", paymentSource: { card: {} } },
+          { id: "first-paypal", paymentSource: { paypal: {} } },
+          { id: "second-paypal", paymentSource: { paypal: {} } },
+        ],
+      },
+    });
+  });
+
+  test("should use the first vault id for the payment source without returning it", async () => {
+    const response = await request(app).get(
+      `${path}?customerId=cust123&paymentSource=paypal`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(
+      expect.objectContaining({ accessToken: "fakeValue" }),
+    );
+    expect(JSON.stringify(response.body)).not.toContain("first-paypal");
+    expect(requestTokenMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        target_customer_id: "cust123",
+        "claims[]": "vault_id:first-paypal",
+      }),
+    );
+  });
+
+  test("should return 404 when no token exists for the payment source", async () => {
+    const response = await request(app).get(
+      `${path}?customerId=cust123&paymentSource=venmo`,
+    );
+
+    expect(response.status).toBe(404);
+    expect(requestTokenMock).not.toHaveBeenCalled();
+  });
+
+  test("should reject a missing paymentSource", async () => {
+    const response = await request(app).get(`${path}?customerId=cust123`);
+    expect(response.status).toBeGreaterThanOrEqual(400);
   });
 });
 

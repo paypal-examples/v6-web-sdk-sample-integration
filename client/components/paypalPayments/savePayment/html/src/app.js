@@ -40,11 +40,12 @@ const paymentSessionOptions = {
       data.vaultSetupToken,
     );
     console.log("Create payment token response: ", createPaymentTokenResponse);
-    const { paymentTokenId, customerId } = createPaymentTokenResponse;
+    const { customerId } = createPaymentTokenResponse;
     renderAlert({
       type: "success",
-      message: `Vaulted! Use these for the saved payment methods flow — customerId: ${customerId} | paymentTokenId (vaultId): ${paymentTokenId}`,
+      message: `The PayPal payment method has been successfully vaulted! customerId: ${customerId}`,
     });
+    showSavedPaymentMethodsLink(customerId);
   },
   onCancel(data) {
     renderAlert({ type: "warning", message: "onCancel() callback called" });
@@ -122,6 +123,22 @@ async function createPaymentTokenRequest(vaultSetupToken) {
   const data = await response.json();
 
   return data;
+}
+
+// Points the "next steps" link at the Saved Payment Methods demo with the
+// new customerId in the query string so that demo is prefilled.
+function showSavedPaymentMethodsLink(customerId) {
+  if (!customerId) {
+    return;
+  }
+  const link = document.querySelector("#saved-payment-methods-link");
+  const url = new URL(link.href);
+  url.searchParams.set("customerId", customerId);
+  link.href = url.toString();
+
+  document.querySelector("#next-steps-customer").textContent =
+    `Your customer ID is ${customerId}. `;
+  document.querySelector("#next-steps").removeAttribute("hidden");
 }
 
 function renderAlert({ type, message }) {

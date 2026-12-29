@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   clientTokenRouteHandler,
+  clientTokenForCustomerRouteHandler,
   clientIdRouteHandler,
 } from "./authRouteHandler";
 
@@ -34,6 +35,11 @@ const router = Router();
 router.get(
   "/paypal-api/auth/browser-safe-client-token",
   clientTokenRouteHandler,
+);
+
+router.get(
+  "/paypal-api/auth/browser-safe-client-token-for-customer",
+  clientTokenForCustomerRouteHandler,
 );
 
 router.get("/paypal-api/auth/browser-safe-client-id", clientIdRouteHandler);
