@@ -81,14 +81,16 @@ const paymentSessionOptions = {
     return { orderId: id };
   },
   async onApprove({ orderId }) {
-    const orderData = await captureOrderRequest({ orderId });
-    // A 2xx response doesn't mean the money has moved. Check the capture status.
-    const capture = orderData.purchase_units?.[0]?.payments?.captures?.[0];
-    if (capture?.status === "COMPLETED") {
-      console.log("Payment completed", capture.id);
+    // Your server should check the capture status (using Prefer: return=representation
+    // on PayPal's Capture Order API) before marking the order as paid, and return the status.
+    // Note: the repo's sample server uses prefer: "return=minimal" and returns the
+    // top-level order status directly.
+    const { status } = await captureOrderRequest({ orderId });
+    if (status === "COMPLETED") {
+      console.log("Payment completed", orderId);
     } else {
       // For example PENDING: keep the order open until the outcome is confirmed
-      console.log("Payment not completed yet", capture?.status);
+      console.log("Payment not completed yet", status);
     }
   },
   onCancel(data) {

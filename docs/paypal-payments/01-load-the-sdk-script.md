@@ -6,7 +6,7 @@ Use `https://www.sandbox.paypal.com/web-sdk/v6/core` for sandbox and `https://ww
 
 ## Ways to load the script
 
-There are two ways to load the script.
+There are three ways to load the script.
 
 ### Option 1: Synchronous script tag (simplest)
 
@@ -40,15 +40,48 @@ Add `async` to load the script without blocking page rendering. Because you can'
 ></script>
 ```
 
-This is the approach the samples in this repo use.
+This is the approach the plain HTML samples in this repo use.
+
+> **Important:** With `onload="onPayPalWebSdkLoaded()"`, the callback must be a global function defined *before* the PayPal `<script async>` tag executes. Don't add `defer`, `async`, or `type="module"` to the script that defines it — module scripts aren't added to `window`, and deferred scripts may run after a cached PayPal script has already fired `onload`. You can also add an `onerror` attribute to handle network or ad-blocker failures. If you use ES modules, a bundler, or TypeScript, use Option 3 instead.
+
+### Option 3: `@paypal/paypal-js` loader (ES modules, bundlers, and TypeScript)
+
+If your app uses npm, a bundler (such as Vite or webpack), ES modules, or TypeScript, install the official [`@paypal/paypal-js`](https://www.npmjs.com/package/@paypal/paypal-js) package. It provides `loadCoreSdkScript()`, which injects the `<script>` tag asynchronously, resolves to the SDK namespace object, and ships with TypeScript type definitions for the v6 SDK.
+
+```bash
+npm install @paypal/paypal-js
+```
+
+```js
+import { loadCoreSdkScript } from "@paypal/paypal-js";
+
+try {
+  const paypal = await loadCoreSdkScript({
+    environment: "sandbox", // change to "production" when going live
+  });
+
+  if (!paypal) {
+    throw new Error("PayPal Core SDK script failed to load");
+  }
+
+  // verify the core script successfully loaded by logging the sdk version
+  console.log(paypal.version); // for example, '6.74.0'
+} catch (error) {
+  console.error("Failed to load the PayPal JS SDK script", error);
+}
+```
+
+Because `loadCoreSdkScript()` returns a promise, you don't need a global `onload` callback and can handle script load failures with standard `try`/`catch`. Use the returned `paypal` object in place of `window.paypal` in Step 2 (for example, `await paypal.createInstance(...)`).
+
+See the [TypeScript one-time payment sample](../../client/components/paypalPayments/oneTimePayment/typescript/src/app.ts) for a complete example. If you're using React, [`@paypal/react-paypal-js`](https://www.npmjs.com/package/@paypal/react-paypal-js) wraps this loader in a `PayPalProvider` component (see the [React sample](../../client/prebuiltPages/react/README.md)).
 
 ## Script load options
 
-These optional settings work with either loading method above.
+These optional settings work with all three loading methods above.
 
 ### `debug=true`
 
-Add `debug=true` to the script URL's query string to turn on debug output from the SDK. Use it while developing and remove it before going to production.
+Add `debug=true` to the script URL's query string (or pass `debug: true` to `loadCoreSdkScript()`) to turn on debug output from the SDK. Use it while developing and remove it before going to production.
 
 ```html
 <script
@@ -58,9 +91,16 @@ Add `debug=true` to the script URL's query string to turn on debug output from t
 ></script>
 ```
 
+```js
+const paypal = await loadCoreSdkScript({
+  environment: "sandbox",
+  debug: true,
+});
+```
+
 ### `data-namespace`
 
-By default the SDK is exposed as `window.paypal`. Set the `data-namespace` attribute to expose it as `window[namespace]` instead. This is useful when another script on the page already uses `window.paypal`, or when you need to load more than one copy of the SDK.
+By default the SDK is exposed as `window.paypal`. Set the `data-namespace` attribute (or pass `dataNamespace` to `loadCoreSdkScript()`) to expose it as `window[namespace]` instead. This is useful when another script on the page already uses `window.paypal`, or when you need to load more than one copy of the SDK.
 
 ```html
 <script
@@ -72,18 +112,29 @@ By default the SDK is exposed as `window.paypal`. Set the `data-namespace` attri
 ```
 
 ```js
-async function onPayPalWebSdkLoaded() {
+function onPayPalWebSdkLoaded() {
   // window.paypal is NOT defined; use the namespace instead
   console.log(window.paypalV6.version);
 }
 ```
 
+With `loadCoreSdkScript()`, pass `dataNamespace` and use the resolved object directly:
+
+```js
+const paypalV6 = await loadCoreSdkScript({
+  environment: "sandbox",
+  dataNamespace: "paypalV6",
+});
+console.log(paypalV6.version);
+```
+
 ### Summary
 
-| Option                  | Where                            | Effect                                                        |
-| ----------------------- | -------------------------------- | ------------------------------------------------------------- |
-| `debug=true`            | Query string on the script `src` | Enables SDK debug output                                      |
-| `data-namespace="name"` | Attribute on the `<script>` tag  | SDK is available at `window[name]` instead of `window.paypal` |
+| Option (script tag)     | Option (`loadCoreSdkScript`) | Effect                                                        |
+| ----------------------- | ---------------------------- | ------------------------------------------------------------- |
+| Sandbox / live `src`    | `environment`                | `"sandbox"` or `"production"`                                 |
+| `debug=true`            | `debug: true`                | Enables SDK debug output                                      |
+| `data-namespace="name"` | `dataNamespace: "name"`      | SDK is available at `window[name]` instead of `window.paypal` |
 
 ## Next
 

@@ -66,20 +66,31 @@ Start the request **without `await`** and pass the promise to `start()`. Awaitin
 
 ```js
 document.querySelector("#paypal-button").addEventListener("click", async () => {
-  try {
-    // do not await: pass the promise to start()
-    const createOrderPromise = createOrder(); // resolves to { orderId }
-    await paypalPaymentSession.start(
-      { presentationMode: "auto" },
-      createOrderPromise,
-    );
-  } catch (error) {
-    console.error(error);
+  // do not await: pass the promise to start()
+  // create it once, outside the loop, so only one order is created
+  const createOrderPromise = createOrder(); // resolves to { orderId }
+  const presentationModesToTry = ["payment-handler", "popup", "modal"];
+
+  for (const presentationMode of presentationModesToTry) {
+    try {
+      await paypalPaymentSession.start(
+        { presentationMode },
+        createOrderPromise,
+      );
+      break;
+    } catch (error) {
+      // try the next presentation mode if the error is recoverable
+      if (error.isRecoverable) {
+        continue;
+      }
+      console.error(error);
+      break;
+    }
   }
 });
 ```
 
-For a save payment, pass a promise that resolves to `{ vaultSetupToken }` instead.
+For a save payment, pass a promise that resolves to `{ vaultSetupToken }` instead. See [the Payment Handler sample](../../client/components/paypalPayments/oneTimePayment/html/src/advanced/paymentHandler/app.js) for a full example.
 
 ## Other session methods
 

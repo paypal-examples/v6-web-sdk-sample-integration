@@ -148,9 +148,10 @@ paypal-button {
 Size the button with ordinary CSS. The elements work with `display: inline-block` or `display: block`.
 
 ```css
-paypal-button {
+paypal-button:not([hidden]) {
   display: block;
-  width: 500px;
+  width: 100%;
+  max-width: 500px;
   margin-bottom: 12px;
 }
 ```

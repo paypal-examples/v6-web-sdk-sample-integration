@@ -2,10 +2,9 @@
 
 A payment session connects a button to the checkout flow. For a save payment, the buyer saves (vaults) their payment method for future use, without a purchase. Create the session from the SDK instance ([Step 2](./02-create-the-sdk-instance.md)), passing the callbacks that handle the outcome.
 
-| Payment method | Method on `sdkInstance`                         |
-| -------------- | ----------------------------------------------- |
-| PayPal         | `createPayPalSavePaymentSession(options)`       |
-| PayPal Credit  | `createPayPalCreditSavePaymentSession(options)` |
+| Payment method | Method on `sdkInstance`                   |
+| -------------- | ----------------------------------------- |
+| PayPal         | `createPayPalSavePaymentSession(options)` |
 
 ## Differences from a one-time payment
 
@@ -58,7 +57,7 @@ Each callback receives an object. The fields below are the ones the samples use.
 
 | Callback                      | Receives                             | Fields                                                                                                               |
 | ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `createVaultSetupToken(data)` | `{ fundingSource }`                  | `fundingSource`: the payment method the buyer clicked, for example `"paypal"` or `"credit"`                          |
+| `createVaultSetupToken(data)` | `{ fundingSource }`                  | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`                                        |
 | `onApprove(data)`             | `{ vaultSetupToken, fundingSource }` | `vaultSetupToken`: the approved token to exchange on your server. `fundingSource`: the payment method the buyer used |
 | `onCancel(data)`              | `{ vaultSetupToken }`                | `vaultSetupToken`: the token the buyer closed without approving. It can be missing                                   |
 | `onError(error)`              | `Error`                              | `error.message`: a description of what went wrong                                                                    |
@@ -85,8 +84,6 @@ if (paymentMethods.isEligible("paypal")) {
   );
 }
 ```
-
-`createPayPalCreditSavePaymentSession()` takes the same options.
 
 ## Advanced: other ways to create a vault setup token
 

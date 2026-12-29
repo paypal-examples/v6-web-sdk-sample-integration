@@ -24,14 +24,14 @@ const paymentSessionOptions = {
   async onApprove({ orderId, fundingSource }) {
     // commit: true (default): the buyer approved the final amount, so capture on your server.
     // With commit: false, store the orderId and capture after the buyer confirms on your review page.
-    const orderData = await captureOrderRequest({ orderId, fundingSource });
-    // A 2xx response doesn't mean the money has moved. Check the capture status.
-    const capture = orderData.purchase_units?.[0]?.payments?.captures?.[0];
-    if (capture?.status === "COMPLETED") {
-      console.log("Payment completed", capture.id);
+    // Your server should check the capture status (using Prefer: return=representation
+    // on PayPal's Capture Order API) before marking the order as paid, and return the status.
+    const { status } = await captureOrderRequest({ orderId, fundingSource });
+    if (status === "COMPLETED") {
+      console.log("Payment completed", orderId);
     } else {
       // For example PENDING: keep the order open until the outcome is confirmed
-      console.log("Payment not completed yet", capture?.status);
+      console.log("Payment not completed yet", status);
     }
   },
   onCancel(data) {
@@ -71,7 +71,7 @@ Each callback receives an object. The fields below are the ones the samples use.
 
 `createOrder` must return `{ orderId }`. The other callbacks don't return any data.
 
-`onApprove` is async, and the SDK uses the promise it returns to know whether your work in it succeeded. With `commit: true`, that work is capturing the order: let the promise resolve when your server captured it, and throw an error if the capture fails so the promise rejects. A 2xx response can still contain a `PENDING` capture, so also check the capture status before you treat the order as paid (see [Before you begin](./00-before-you-begin.md#one-time-payment)).
+`onApprove` is async, and the SDK uses the promise it returns to know whether your work in it succeeded. With `commit: true`, that work is capturing the order: let the promise resolve when your server captured it, and throw an error if the capture fails so the promise rejects. A 2xx response can still contain a `PENDING` capture, so have your server call PayPal's Capture Order API with `Prefer: return=representation`, check the capture status (`purchase_units[0].payments.captures[0].status` in raw REST responses, or `purchaseUnits[0].payments.captures[0].status` with `@paypal/paypal-server-sdk`) before marking the order as paid, and return that status to the browser (see [Before you begin](./00-before-you-begin.md#one-time-payment)).
 
 ## The `createOrder` callback
 
