@@ -1,6 +1,6 @@
 # Step 7: Put it all together (one-time payment)
 
-This page combines Steps 1–6 for a one-time payment with PayPal, Pay Later and PayPal Credit.
+This page combines Steps 1–6 for a one-time payment with PayPal, Pay Later and PayPal Credit. It uses `intent: "CAPTURE"` with `commit: true` (the **Pay Now** flow), so the order is captured as soon as the buyer approves it. Other configurations, such as delayed capture, aren't shown here.
 
 Replace `<YOUR_PAYPAL_CLIENT_ID>` with your client ID, and point the `fetch` helpers at your own server endpoints, which create and capture the order.
 
@@ -162,7 +162,8 @@ async function createOrderRequest() {
   return data;
 }
 
-// Your server captures the order
+// Your server captures the order. Your server must also check the capture
+// status before it marks the order as paid (see Step 8).
 async function captureOrderRequest({ orderId }) {
   const response = await fetch(
     `/paypal-api/checkout/orders/${orderId}/capture`,
@@ -178,4 +179,8 @@ async function captureOrderRequest({ orderId }) {
 
 ## Full samples
 
-For complete working versions with alerts and styling, see `client/components/paypalPayments/oneTimePayment/html/src/recommended`.
+For complete working versions with alerts and styling, see [`client/components/paypalPayments/oneTimePayment/html/src/recommended`](../../client/components/paypalPayments/oneTimePayment/html/src/recommended).
+
+## Next
+
+When the page works in the sandbox, review the production checklist in [Step 8: Go live](./08-go-live.md).

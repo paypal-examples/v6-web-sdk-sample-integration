@@ -2,6 +2,8 @@
 
 A payment session connects a button to the checkout flow. For a one-time payment, the buyer pays for an order. Create the session from the SDK instance ([Step 2](./02-create-the-sdk-instance.md)), passing the callbacks that handle the outcome.
 
+> **Note:** This page teaches a one-time payment with `intent: "CAPTURE"`, with the default `commit: true`, where your server captures the order in `onApprove` (the **Pay Now** flow).
+
 | Payment method   | Method on `sdkInstance`                            |
 | ---------------- | -------------------------------------------------- |
 | PayPal           | `createPayPalOneTimePaymentSession(options)`       |
@@ -19,9 +21,10 @@ const paymentSessionOptions = {
     const { id } = await createOrderRequest(); // your server creates the order
     return { orderId: id };
   },
-  async onApprove({ orderId, fundingSource }) {
-    // the buyer approved the payment; capture the order on your server
-    const orderData = await captureOrderRequest({ orderId, fundingSource });
+  async onApprove({ orderId }) {
+    // commit: true (default): the buyer approved the final amount, so capture on your server.
+    // With commit: false, store the orderId and capture after the buyer confirms on your review page.
+    const orderData = await captureOrderRequest({ orderId });
     console.log("Capture result", orderData);
   },
   onCancel(data) {
@@ -37,7 +40,7 @@ const paymentSessionOptions = {
 | Option                          | Required | Description                                                                 |
 | ------------------------------- | -------- | --------------------------------------------------------------------------- |
 | `createOrder(data)`             | Yes\*    | Async callback that creates the order when the buyer clicks the button      |
-| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment                   |
+| `onApprove(data)`               | Yes\*    | Async callback called when the buyer approves the payment (see below)       |
 | `onCancel(data)`                | No       | Called when the buyer cancels                                               |
 | `onError(error)`                | No       | Called when an error occurs                                                 |
 | `onShippingAddressChange(data)` | No       | Called when the buyer selects or changes their shipping address (see below) |
@@ -48,13 +51,32 @@ const paymentSessionOptions = {
 
 \* `onApprove`: required for every presentation mode except `redirect`.
 
+## Callback data
+
+Each callback receives an object. The fields below are the ones the samples use.
+
+| Callback            | Receives                              | Fields                                                                                                                                   |
+| ------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `createOrder(data)` | `{ fundingSource }`                   | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`, `"paylater"` or `"credit"`                                |
+| `onApprove(data)`   | `{ orderId, payerId, fundingSource }` | `orderId`: the approved order to capture. `payerId` (optional): the buyer who approved it. `fundingSource`: the payment method they used |
+| `onCancel(data)`    | `{ orderId }`                         | `orderId`: the order the buyer closed without approving. It can be missing                                                               |
+| `onError(error)`    | `Error`                               | `error.message`: a description of what went wrong                                                                                        |
+
+`createOrder` must return `{ orderId }`. The other callbacks don't return any data.
+
+`onApprove` is async, and the SDK uses the promise it returns to know whether your work in it succeeded. With `commit: true`, that work is capturing the order: let the promise resolve when your server captured it, and throw an error if the capture fails so the promise rejects (see [Before you begin](./00-before-you-begin.md#one-time-payment)).
+
+> **Important:** A successful (2xx) capture response doesn't always mean the payment is complete—for example, a capture can come back `PENDING`. Check the capture status on your server (calling the Capture Order API with `Prefer: return=representation` so the capture details are included), mark the order as paid only when the capture status is `COMPLETED`, and keep a `PENDING` order open until PayPal confirms the outcome, for example with the `PAYMENT.CAPTURE.COMPLETED` or `PAYMENT.CAPTURE.DENIED` [webhook](https://developer.paypal.com/api/rest/webhooks/).
+
 ## The `createOrder` callback
 
 `createOrder` is how you create the order. The SDK calls it when you call `start()` on the session ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button. Your callback asks your server to create the order, and returns a promise that resolves to `{ orderId }`.
 
+> **Important:** Your server must decide the items and the amount. Don't send a price from the browser to your create-order endpoint, because a buyer can change it. Always capture the order on your server, never in the browser. See [Before you begin](./00-before-you-begin.md).
+
 ## The `commit` option
 
-`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site.
+`commit` defaults to `true`. Set it to `true` if the buyer completes the transaction on the PayPal review page, or to `false` if the amount captured can change after the buyer returns to your site. It is separate from the order's `intent`: `commit` controls the buyer's checkout experience, while `intent` controls whether your server captures or authorizes.
 
 - `commit: true`: the PayPal Checkout flow shows a **Pay Now** button. The final amount doesn't change after the buyer returns from PayPal, so `onApprove` is where you capture the order.
 - `commit: false`: the PayPal Checkout flow shows a **Continue** button. The final amount might change after the buyer returns, due to shipping, taxes, or other fees. Store the `orderId` from `onApprove`, show the buyer the final amount on your own review page, and capture the order when they confirm.
@@ -125,6 +147,8 @@ const paymentSessionOptions = {
 | `STORE_UNAVAILABLE`  | The selected pickup store isn't available    |
 
 ## Create a session for each eligible method
+
+> **Important:** Create each session once, when you set up its button, and call `start()` on every click ([Step 6](./06-connect-sessions-to-buttons.md)). Don't create a new session inside the click handler. If you do replace a session, call its `destroy()` method first.
 
 Find eligibility for a one-time payment ([Step 3](./03-find-eligible-methods.md)), then create the session inside the same checks as Step 4:
 

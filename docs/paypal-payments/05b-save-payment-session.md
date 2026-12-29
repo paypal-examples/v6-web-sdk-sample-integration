@@ -2,10 +2,9 @@
 
 A payment session connects a button to the checkout flow. For a save payment, the buyer saves (vaults) their payment method for future use, without a purchase. Create the session from the SDK instance ([Step 2](./02-create-the-sdk-instance.md)), passing the callbacks that handle the outcome.
 
-| Payment method | Method on `sdkInstance`                         |
-| -------------- | ----------------------------------------------- |
-| PayPal         | `createPayPalSavePaymentSession(options)`       |
-| PayPal Credit  | `createPayPalCreditSavePaymentSession(options)` |
+| Payment method | Method on `sdkInstance`                   |
+| -------------- | ----------------------------------------- |
+| PayPal         | `createPayPalSavePaymentSession(options)` |
 
 ## Differences from a one-time payment
 
@@ -22,11 +21,10 @@ const paymentSessionOptions = {
     const { id } = await createVaultSetupTokenRequest();
     return { vaultSetupToken: id };
   },
-  async onApprove({ vaultSetupToken, fundingSource }) {
-    const paymentTokenResponse = await createPaymentTokenRequest({
-      vaultSetupToken,
-      fundingSource,
-    });
+  async onApprove({ vaultSetupToken }) {
+    // your server saves the payment token and returns only a status
+    const { status } = await createPaymentTokenRequest({ vaultSetupToken });
+    console.log("Save payment status", status);
   },
   onCancel(data) {
     console.log("onCancel", data);
@@ -37,20 +35,39 @@ const paymentSessionOptions = {
 };
 ```
 
-| Option                    | Required | Description                                                                         |
-| ------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `createVaultSetupToken()` | Yes\*    | Async callback that creates the vault setup token and returns `{ vaultSetupToken }` |
-| `onApprove(data)`         | Yes\*    | Called when the buyer approves saving the payment method                            |
-| `onCancel(data)`          | No       | Called when the buyer cancels                                                       |
-| `onError(error)`          | No       | Called when an error occurs                                                         |
-
-The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
+| Option                        | Required | Description                                                                         |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `createVaultSetupToken(data)` | Yes\*    | Async callback that creates the vault setup token and returns `{ vaultSetupToken }` |
+| `onApprove(data)`             | Yes\*    | Called when the buyer approves saving the payment method                            |
+| `onCancel(data)`              | No       | Called when the buyer cancels                                                       |
+| `onError(error)`              | No       | Called when an error occurs                                                         |
 
 \* `createVaultSetupToken`: a `vaultSetupToken` is required, but you can provide it in other ways than the `createVaultSetupToken` callback. See [Advanced](#advanced-other-ways-to-create-a-vault-setup-token).
 
 \* `onApprove`: required for every presentation mode except `redirect`.
 
+The SDK calls `createVaultSetupToken` from `start()` ([Step 6](./06-connect-sessions-to-buttons.md)), which is when the buyer clicks the button, to create the token.
+
+## Callback data
+
+Each callback receives an object. The fields below are the ones the samples use.
+
+| Callback                      | Receives                             | Fields                                                                                                               |
+| ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `createVaultSetupToken(data)` | `{ fundingSource }`                  | `fundingSource`: the payment method the buyer clicked, for example `"paypal"`                                        |
+| `onApprove(data)`             | `{ vaultSetupToken, fundingSource }` | `vaultSetupToken`: the approved token to exchange on your server. `fundingSource`: the payment method the buyer used |
+| `onCancel(data)`              | `{ vaultSetupToken }`                | `vaultSetupToken`: the token the buyer closed without approving. It can be missing                                   |
+| `onError(error)`              | `Error`                              | `error.message`: a description of what went wrong                                                                    |
+
+`createVaultSetupToken` must return `{ vaultSetupToken }`.
+
+`onApprove` is async, and the SDK uses the promise it returns to know whether saving the payment method worked. Let the promise resolve when your server exchanged the token and saved it successfully. If the exchange fails, throw an error so the promise rejects.
+
+> **Important:** Exchange the approved `vaultSetupToken` for a payment token on your server, save it against the customer in your database, and return only a status to the browser. Never send the payment token to the browser. See [Before you begin](./00-before-you-begin.md).
+
 ## Create the session
+
+> **Important:** Create each session once, when you set up its button, and call `start()` on every click ([Step 6](./06-connect-sessions-to-buttons.md)). Don't create a new session inside the click handler.
 
 ```js
 const paymentMethods = await sdkInstance.findEligibleMethods({
@@ -64,8 +81,6 @@ if (paymentMethods.isEligible("paypal")) {
   );
 }
 ```
-
-`createPayPalCreditSavePaymentSession()` takes the same options.
 
 ## Advanced: other ways to create a vault setup token
 

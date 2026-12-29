@@ -11,7 +11,6 @@ A payment session connects a button to the checkout flow. Which session you crea
 | One-time payment | PayPal Pay Later | `createPayLaterOneTimePaymentSession(options)`     |
 | One-time payment | PayPal Credit    | `createPayPalCreditOneTimePaymentSession(options)` |
 | Save payment     | PayPal           | `createPayPalSavePaymentSession(options)`          |
-| Save payment     | PayPal Credit    | `createPayPalCreditSavePaymentSession(options)`    |
 
 ## Next
 

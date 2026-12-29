@@ -25,7 +25,9 @@ await session.start(presentationModeOptions, paymentSessionPromise);
 | `presentationModeOptions` | No       | How the checkout is presented to the buyer. Defaults to `{ presentationMode: "auto" }`. See [Presentation modes](#presentation-modes)                                                                                                                                    |
 | `paymentSessionPromise`   | No       | Advanced. A promise that resolves to `{ orderId }` for a one-time payment or `{ vaultSetupToken }` for a save payment. Use it instead of the `createOrder` or `createVaultSetupToken` callback. See [Advanced: `paymentSessionPromise`](#advanced-paymentsessionpromise) |
 
-Call `start()` directly from the click handler, with no `await` before it. Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
+> **Important:** Call `start()` directly from the click handler, with no `await` before it.
+
+Browsers only allow a popup to open shortly after a user action, such as a click. This is called transient activation. If you `await` something first, such as a request to your server, that window can expire before `start()` runs. The browser then treats the popup as unrequested and blocks it.
 
 ## Pay Later, PayPal Credit, and save payment
 
@@ -46,13 +48,12 @@ const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
 
 ## Presentation modes
 
-| `presentationMode`  | Description                                                                                       | Extra options                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `"auto"` (default)  | SDK chooses the presentation mode                                                                 | `fullPageOverlay: { enabled }`                              |
-| `"popup"`           | Launch the traditional popup experience                                                           | `fullPageOverlay: { enabled }`                              |
-| `"modal"`           | Create an iframe on the page that acts as a modal to checkout                                     | none                                                        |
-| `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                                                        |
-| `"redirect"`        | Use the redirect URLs provided to the Orders API for a full page redirect                         | `fullPageOverlay: { enabled }`, `autoRedirect: { enabled }` |
+| `presentationMode`  | Description                                                                                       | Extra options                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `"auto"` (default)  | SDK chooses the presentation mode                                                                 | `fullPageOverlay: { enabled }` |
+| `"popup"`           | Launch the traditional popup experience                                                           | `fullPageOverlay: { enabled }` |
+| `"modal"`           | Create an iframe on the page that acts as a modal to checkout                                     | none                           |
+| `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                           |
 
 ## Advanced: `paymentSessionPromise`
 
@@ -64,20 +65,31 @@ Start the request **without `await`** and pass the promise to `start()`. Awaitin
 
 ```js
 document.querySelector("#paypal-button").addEventListener("click", async () => {
-  try {
-    // do not await: pass the promise to start()
-    const createOrderPromise = createOrder(); // resolves to { orderId }
-    await paypalPaymentSession.start(
-      { presentationMode: "auto" },
-      createOrderPromise,
-    );
-  } catch (error) {
-    console.error(error);
+  // do not await: pass the promise to start()
+  // create it once, outside the loop, so only one order is created
+  const createOrderPromise = createOrder(); // resolves to { orderId }
+  const presentationModesToTry = ["payment-handler", "popup", "modal"];
+
+  for (const presentationMode of presentationModesToTry) {
+    try {
+      await paypalPaymentSession.start(
+        { presentationMode },
+        createOrderPromise,
+      );
+      break;
+    } catch (error) {
+      // try the next presentation mode if the error is recoverable
+      if (error.isRecoverable) {
+        continue;
+      }
+      console.error(error);
+      break;
+    }
   }
 });
 ```
 
-For a save payment, pass a promise that resolves to `{ vaultSetupToken }` instead.
+For a save payment, pass a promise that resolves to `{ vaultSetupToken }` instead. See [the Payment Handler sample](../../client/components/paypalPayments/oneTimePayment/html/src/advanced/paymentHandler/app.js) for a full example.
 
 ## Other session methods
 
