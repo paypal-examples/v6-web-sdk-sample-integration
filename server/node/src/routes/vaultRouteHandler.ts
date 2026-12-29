@@ -94,7 +94,7 @@ export async function createPaymentTokenRouteHandler(
     // PayPal recommends storing this value in your database
     // and NOT returning it back to the browser.
     await savePaymentTokenToDatabase(result);
-    // NOTE: only the customerId is returned to the browser, for local
+    // NOTE: the customerId is returned to the browser for local
     // testing of the saved payment methods flow. The payment token id
     // (vault ID) must stay server-side.
     response.status(statusCode).json({

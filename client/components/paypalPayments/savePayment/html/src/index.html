@@ -24,12 +24,12 @@
         font-size: 14px;
         line-height: 1.5;
       }
+      .next-steps[hidden] {
+        display: none;
+      }
       .next-steps h2 {
         margin-top: 0;
         font-size: 1.1rem;
-      }
-      .next-steps.ready {
-        border-left-color: #1a7f37;
       }
     </style>
     <link rel="stylesheet" href="/client/shared/styles.css" />
@@ -47,18 +47,16 @@
     </div>
     <alert-component></alert-component>
 
-    <section id="next-steps" class="next-steps">
+    <section id="next-steps" class="next-steps" hidden>
       <h2>Next step: try the Saved Payment Methods component</h2>
       <p>
-        Once a payment method is vaulted, returning buyers can preview and edit
-        it with the <code>paypal-saved-payment-methods</code> component. The
-        vault ID stays on your server; the browser only needs the customer ID.
+        Once a PayPal payment method is vaulted, returning buyers can preview
+        and edit it with the
+        <code>paypal-saved-payment-methods</code> component. The vault ID stays
+        on your server; the browser only needs the customer ID.
       </p>
       <p>
-        <span id="next-steps-customer"
-          >Save a payment method above to get a customer ID, and the link below
-          will prefill it.
-        </span>
+        <span id="next-steps-customer"></span>
         <a
           id="saved-payment-methods-link"
           href="/client/components/paypalPayments/savedPaymentMethods/html/src/index.html"

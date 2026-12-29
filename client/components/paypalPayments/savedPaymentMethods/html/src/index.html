@@ -21,9 +21,12 @@
            with the "PayPal" label above it */
         margin-left: calc(45px + 0.75rem);
       }
+      .buttons-container[hidden] {
+        display: none;
+      }
       alert-component {
         max-width: 50rem;
-        margin-top: 4rem;
+        margin: 1rem 0 1.5rem;
       }
       .note {
         max-width: 50rem;
@@ -124,7 +127,11 @@
       <button type="button" id="set-customer-config">Set</button>
     </div>
 
-    <div class="buttons-container">
+    <!-- Shows the "enter a customer ID" prompt in place of the PayPal
+         button area until a customer ID is set, then all later status. -->
+    <alert-component></alert-component>
+
+    <div class="buttons-container" hidden>
       <paypal-monogram class="paypal-white"></paypal-monogram>
       <span>PayPal</span>
       <paypal-saved-payment-methods
@@ -141,8 +148,6 @@
     </div>
 
     <button type="button" id="submit-button">Submit Order</button>
-
-    <alert-component></alert-component>
 
     <script src="app.js"></script>
 

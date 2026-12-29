@@ -43,7 +43,7 @@ const paymentSessionOptions = {
     const { customerId } = createPaymentTokenResponse;
     renderAlert({
       type: "success",
-      message: `Successfully vaulted! customerId: ${customerId}`,
+      message: `The PayPal payment method has been successfully vaulted! customerId: ${customerId}`,
     });
     showSavedPaymentMethodsLink(customerId);
   },
@@ -128,6 +128,9 @@ async function createPaymentTokenRequest(vaultSetupToken) {
 // Points the "next steps" link at the Saved Payment Methods demo with the
 // new customerId in the query string so that demo is prefilled.
 function showSavedPaymentMethodsLink(customerId) {
+  if (!customerId) {
+    return;
+  }
   const link = document.querySelector("#saved-payment-methods-link");
   const url = new URL(link.href);
   url.searchParams.set("customerId", customerId);
@@ -135,7 +138,7 @@ function showSavedPaymentMethodsLink(customerId) {
 
   document.querySelector("#next-steps-customer").textContent =
     `Your customer ID is ${customerId}. `;
-  document.querySelector("#next-steps").classList.add("ready");
+  document.querySelector("#next-steps").removeAttribute("hidden");
 }
 
 function renderAlert({ type, message }) {
