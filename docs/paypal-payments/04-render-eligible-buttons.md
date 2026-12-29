@@ -121,7 +121,7 @@ This button takes `countryCode`. Set it from `paymentMethods.getDetails("credit"
 
 ## Styling with CSS
 
-`<paypal-button>` can be styled with regular CSS and CSS variables.
+All three button elements (`<paypal-button>`, `<paypal-pay-later-button>`, and `<paypal-credit-button>`) can be styled with regular CSS and the CSS variables below.
 
 ### Border radius
 

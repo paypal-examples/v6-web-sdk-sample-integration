@@ -55,9 +55,11 @@ These options are only used for partner integrations.
 | `paypal-guest-payments`            | PayPal guest payments               |
 | `paypal-messages`                  | PayPal messages                     |
 | `paypal-subscriptions`             | PayPal subscriptions                |
-| `venmo-payments`                   | Venmo                               |
 | `paypal-legacy-billing-agreements` | PayPal legacy billing agreements    |
+| `venmo-payments`                   | Venmo                               |
 | `card-fields`                      | Card fields                         |
+| `fastlane`                         | Fastlane accelerated guest checkout |
+| `bank-ach-payments`                | Bank ACH payments                   |
 | `applepay-payments`                | Apple Pay                           |
 | `googlepay-payments`               | Google Pay                          |
 

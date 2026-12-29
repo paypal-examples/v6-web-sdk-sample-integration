@@ -125,4 +125,8 @@ async function createPaymentTokenRequest({ vaultSetupToken }) {
 
 ## Full samples
 
-For a complete working version with alerts and styling, see `client/components/paypalPayments/savePayment/html/src`.
+For a complete working version with alerts and styling, see [`client/components/paypalPayments/savePayment/html/src`](../../client/components/paypalPayments/savePayment/html/src).
+
+## Next
+
+When the page works in the sandbox, review the production checklist in [Step 8: Go live](./08-go-live.md).

@@ -78,7 +78,7 @@ const paymentMethods = await sdkInstance.hydrateEligibleMethods(
 );
 ```
 
-See `client/components/paypalPayments/oneTimePayment/html/src/advanced/hydrateEligibleMethods` for a full example.
+See [`client/components/paypalPayments/oneTimePayment/html/src/advanced/hydrateEligibleMethods`](../../client/components/paypalPayments/oneTimePayment/html/src/advanced/hydrateEligibleMethods) for a full example.
 
 ## Next
 

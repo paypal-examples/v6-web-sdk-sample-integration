@@ -42,7 +42,7 @@ Add `async` to load the script without blocking page rendering. Because you can'
 
 This is the approach the plain HTML samples in this repo use.
 
-> **Important:** With `onload="onPayPalWebSdkLoaded()"`, the callback must be a global function defined *before* the PayPal `<script async>` tag executes. Don't add `defer`, `async`, or `type="module"` to the script that defines it — module scripts aren't added to `window`, and deferred scripts may run after a cached PayPal script has already fired `onload`. You can also add an `onerror` attribute to handle network or ad-blocker failures. If you use ES modules, a bundler, or TypeScript, use Option 3 instead.
+> **Important:** With `onload="onPayPalWebSdkLoaded()"`, the callback must be a global function defined _before_ the PayPal `<script async>` tag executes. Don't add `defer`, `async`, or `type="module"` to the script that defines it — module scripts aren't added to `window`, and deferred scripts may run after a cached PayPal script has already fired `onload`. You can also add an `onerror` attribute to handle network or ad-blocker failures. If you use ES modules, a bundler, or TypeScript, use Option 3 instead.
 
 ### Option 3: `@paypal/paypal-js` loader (ES modules, bundlers, and TypeScript)
 

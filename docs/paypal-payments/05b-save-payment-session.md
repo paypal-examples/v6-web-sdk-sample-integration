@@ -21,12 +21,9 @@ const paymentSessionOptions = {
     const { id } = await createVaultSetupTokenRequest();
     return { vaultSetupToken: id };
   },
-  async onApprove({ vaultSetupToken, fundingSource }) {
+  async onApprove({ vaultSetupToken }) {
     // your server saves the payment token and returns only a status
-    const { status } = await createPaymentTokenRequest({
-      vaultSetupToken,
-      fundingSource,
-    });
+    const { status } = await createPaymentTokenRequest({ vaultSetupToken });
     console.log("Save payment status", status);
   },
   onCancel(data) {

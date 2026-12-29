@@ -4,10 +4,10 @@ This guide covers the browser side of the integration. The browser never creates
 
 ## What you need
 
-- A [PayPal developer account](https://developer.paypal.com) and a **Sandbox** app. From the app's **API credentials**, note the **Client ID** and **Secret key**.
-- A server that holds the secret key and exposes the endpoints for your flow, listed below. The sample server in `server/node` is a working reference.
+- A [PayPal developer account](https://developer.paypal.com) with **Sandbox** app credentials (**Client ID** and **Secret** under [Apps & Credentials](https://developer.paypal.com/dashboard/applications/sandbox)) and a sandbox `Personal` buyer account (under **Testing Tools → [Sandbox Accounts](https://developer.paypal.com/dashboard/accounts)**).
+- A server that holds the **Secret** and exposes the endpoints for your flow, listed below. The sample server in [`server/node`](../../server/node/README.md) is a working reference.
 
-> **Important:** The secret key must stay on your server. The client ID is public, like a user name, so it is safe to put in your page. A client token is also safe to send to the browser.
+> **Important:** The **Secret** must stay on your server. The **Client ID** is public, like a user name, so it is safe to put in your page. A client token is also safe to send to the browser.
 
 ## Which payment flow this guide teaches
 
@@ -35,8 +35,6 @@ The one-time payment sample uses your client ID in the page, so it needs only tw
 - **Capture an order:** call the capture API with the `orderId` the browser sends back from `onApprove`. Capture on the server only. The SDK doesn't need any data back.
 
 The SDK only needs to know whether the capture worked, and your `onApprove` callback tells it by how the returned promise settles. If the capture request succeeds, let the promise resolve. If it fails, throw an error so the promise rejects.
-
-> **Important:** A successful (2xx) capture response doesn't always mean the payment is complete. The capture can come back `PENDING`. Check the capture status on your server, mark the order as paid only when it is `COMPLETED`, and keep a `PENDING` order open until PayPal confirms the outcome, for example with the `PAYMENT.CAPTURE.COMPLETED` or `PAYMENT.CAPTURE.DENIED` [webhook](https://developer.paypal.com/api/rest/webhooks/).
 
 ### Save payment
 

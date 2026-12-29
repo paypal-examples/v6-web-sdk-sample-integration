@@ -48,13 +48,12 @@ const paypalPaymentSession = sdkInstance.createPayPalOneTimePaymentSession(
 
 ## Presentation modes
 
-| `presentationMode`  | Description                                                                                       | Extra options                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `"auto"` (default)  | SDK chooses the presentation mode                                                                 | `fullPageOverlay: { enabled }`                              |
-| `"popup"`           | Launch the traditional popup experience                                                           | `fullPageOverlay: { enabled }`                              |
-| `"modal"`           | Create an iframe on the page that acts as a modal to checkout                                     | none                                                        |
-| `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                                                        |
-| `"redirect"`        | Use the redirect URLs provided to the Orders API for a full page redirect                         | `fullPageOverlay: { enabled }`, `autoRedirect: { enabled }` |
+| `presentationMode`  | Description                                                                                       | Extra options                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `"auto"` (default)  | SDK chooses the presentation mode                                                                 | `fullPageOverlay: { enabled }` |
+| `"popup"`           | Launch the traditional popup experience                                                           | `fullPageOverlay: { enabled }` |
+| `"modal"`           | Create an iframe on the page that acts as a modal to checkout                                     | none                           |
+| `"payment-handler"` | A better popup, built on new browser standards (the W3C Payment Handler and Payment Request APIs) | none                           |
 
 ## Advanced: `paymentSessionPromise`
 

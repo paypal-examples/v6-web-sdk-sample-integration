@@ -81,17 +81,8 @@ const paymentSessionOptions = {
     return { orderId: id };
   },
   async onApprove({ orderId }) {
-    // Your server should check the capture status (using Prefer: return=representation
-    // on PayPal's Capture Order API) before marking the order as paid, and return the status.
-    // Note: the repo's sample server uses prefer: "return=minimal" and returns the
-    // top-level order status directly.
-    const { status } = await captureOrderRequest({ orderId });
-    if (status === "COMPLETED") {
-      console.log("Payment completed", orderId);
-    } else {
-      // For example PENDING: keep the order open until the outcome is confirmed
-      console.log("Payment not completed yet", status);
-    }
+    const orderData = await captureOrderRequest({ orderId });
+    console.log("Capture result", orderData);
   },
   onCancel(data) {
     console.log("onCancel", data);
@@ -188,4 +179,8 @@ async function captureOrderRequest({ orderId }) {
 
 ## Full samples
 
-For complete working versions with alerts and styling, see `client/components/paypalPayments/oneTimePayment/html/src/recommended`.
+For complete working versions with alerts and styling, see [`client/components/paypalPayments/oneTimePayment/html/src/recommended`](../../client/components/paypalPayments/oneTimePayment/html/src/recommended).
+
+## Next
+
+When the page works in the sandbox, review the production checklist in [Step 8: Go live](./08-go-live.md).
