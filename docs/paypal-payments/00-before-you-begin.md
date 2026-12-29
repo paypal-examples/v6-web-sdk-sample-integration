@@ -4,7 +4,7 @@ This guide covers the browser side of the integration. The browser never creates
 
 ## What you need
 
-- A [PayPal developer account](https://developer.paypal.com) with **Sandbox** app credentials (**Client ID** and **Secret** under [Apps & Credentials](https://developer.paypal.com/dashboard/applications/sandbox)) and a sandbox `Personal` buyer account (under **Testing Tools → [Sandbox Accounts](https://developer.paypal.com/dashboard/accounts)**).
+- A [PayPal developer account](https://developer.paypal.com) with **Sandbox** app credentials (**Client ID** and **Secret** under [Apps & Credentials](https://developer.paypal.com/dashboard/applications/sandbox)) and a sandbox Personal buyer account (under Testing Tools → [Sandbox Accounts](https://developer.paypal.com/dashboard/accounts)).
 - A server that holds the **Secret** and exposes the endpoints for your flow, listed below. The sample server in [`server/node`](../../server/node/README.md) is a working reference.
 
 > **Important:** The **Secret** must stay on your server. The **Client ID** is public, like a user name, so it is safe to put in your page. A client token is also safe to send to the browser.
