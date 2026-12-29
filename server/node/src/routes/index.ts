@@ -23,6 +23,7 @@ import {
   createSetupTokenForPayPalSavePaymentRouteHandler,
   createSetupTokenForCardSavePaymentRouteHandler,
   createPaymentTokenRouteHandler,
+  getVaultStatusRouteHandler,
 } from "./vaultRouteHandler";
 
 import { createSubscriptionRouteHandler } from "./subscriptionsRouteHandler";
@@ -104,6 +105,8 @@ router.post(
   "/paypal-api/vault/payment-token/create",
   createPaymentTokenRouteHandler,
 );
+
+router.get("/paypal-api/vault/status", getVaultStatusRouteHandler);
 
 router.post(
   "/paypal-api/billing/create-subscription",

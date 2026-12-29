@@ -1,8 +1,6 @@
-// Holds the vault configuration set by the buyer via the "Set" button.
-const vaultConfig = {
-  vaultId: "",
-  targetCustomerId: "",
-};
+// The vault ID is a long-lived server-side value and is never exposed to
+// the browser. The client only identifies the buyer by target customer ID.
+let targetCustomerId = "";
 
 // Set when the buyer approves an order through the saved payment method
 // component. The submit button captures this order instead of creating
@@ -11,31 +9,48 @@ let approvedOrderId = null;
 
 async function onPayPalWebSdkLoaded() {
   document
-    .querySelector("#set-vault-config")
+    .querySelector("#set-customer-config")
     .addEventListener("click", initializePayPal);
 
   document
     .querySelector("#submit-button")
     .addEventListener("click", onSubmitOrder);
 
+  // Prefill the target customer ID from ?customerId=... (e.g. when
+  // arriving from the Save Payment demo).
+  const customerIdFromUrl = new URLSearchParams(window.location.search).get(
+    "customerId",
+  );
+  if (customerIdFromUrl) {
+    document.querySelector("#target-customer-id").value =
+      customerIdFromUrl.trim();
+  }
+
   await initializePayPal();
 }
 
 async function initializePayPal() {
   try {
-    // Changing the vault configuration invalidates any order approved
-    // under the previous configuration.
+    // Changing the customer invalidates any order approved for the
+    // previous customer and any session built from their client token.
     approvedOrderId = null;
+    resetSavedPaymentMethod();
 
-    vaultConfig.vaultId = document.querySelector("#vault-id").value.trim();
-    vaultConfig.targetCustomerId = document
+    targetCustomerId = document
       .querySelector("#target-customer-id")
       .value.trim();
 
-    const clientToken = await getBrowserSafeClientToken({
-      targetCustomerId: vaultConfig.targetCustomerId,
-      vaultId: vaultConfig.vaultId,
-    });
+    if (!targetCustomerId) {
+      renderAlert({
+        type: "warning",
+        message: "Enter a target customer ID and click Set.",
+      });
+      return;
+    }
+
+    await showVaultStatus(targetCustomerId);
+
+    const clientToken = await getBrowserSafeClientToken({ targetCustomerId });
     const sdkInstance = await window.paypal.createInstance({
       clientToken,
       components: ["paypal-saved-payment-methods", "paypal-messages"],
@@ -45,22 +60,43 @@ async function initializePayPal() {
       currencyCode: "USD",
     });
 
-    const { canBeVaulted } = paymentMethods.getDetails("paypal");
-
-    if (paymentMethods.isEligible("paypal") && canBeVaulted) {
-      configurePayPalButton(sdkInstance);
+    if (!paymentMethods.isEligible("paypal")) {
+      renderAlert({
+        type: "warning",
+        message: "PayPal is not eligible for this customer.",
+      });
+      return;
     }
+
+    const { canBeVaulted } = paymentMethods.getDetails("paypal");
+    if (!canBeVaulted) {
+      renderAlert({
+        type: "warning",
+        message: "PayPal cannot be vaulted for this customer.",
+      });
+      return;
+    }
+
+    configurePayPalButton(sdkInstance);
   } catch (error) {
     console.error(error);
+    renderAlert({
+      type: "danger",
+      message: `Failed to initialize PayPal: ${error.message}`,
+    });
   }
 }
 
+// Hides the saved payment method component and drops the active session
+// so nothing from a previous customer remains usable.
+function resetSavedPaymentMethod() {
+  editSavedPaymentSession = undefined;
+  document.querySelector("#saved-payment-method").setAttribute("hidden", "");
+}
+
 const paymentSessionOptions = {
-  // The order for the popup flow must NOT include the vault ID:
-  // creating an order with payment_source.paypal.vault_id charges it
-  // immediately (COMPLETED), which the buyer-approval popup can't
-  // work with. The session resolves the saved payment method from
-  // the client token instead.
+  // The order does not include a vault ID. The session resolves the
+  // saved payment method from the target customer ID in the client token.
   createOrder,
   commit: false,
   async onApprove(data) {
@@ -93,6 +129,13 @@ async function configurePayPalButton(sdkInstance) {
     paymentSessionOptions,
   );
 
+  // Set up credit messaging for every new SDK instance, not just the
+  // first one (the listener guard below returns early on re-Set).
+  sdkInstance.createPayPalMessages({
+    buyerCountry: "US",
+    currencyCode: "USD",
+  });
+
   const savedPaymentMethodComponent = document.querySelector(
     "#saved-payment-method",
   );
@@ -110,21 +153,34 @@ async function configurePayPalButton(sdkInstance) {
       console.error(error);
     }
   });
+}
 
-  // Set up credit messaging
-  sdkInstance.createPayPalMessages({
-    buyerCountry: "US",
-    currencyCode: "USD",
+// Server-side check of the customer's vault. The response never includes
+// vault IDs, only whether something is vaulted and which payment sources.
+async function showVaultStatus(customerId) {
+  const response = await fetch(
+    `/paypal-api/vault/status?customerId=${encodeURIComponent(customerId)}`,
+  );
+  if (!response.ok) {
+    renderAlert({
+      type: "warning",
+      message: `Unable to check vault status (HTTP ${response.status})`,
+    });
+    return;
+  }
+  const { hasVaultedPaymentMethod, paymentSources } = await response.json();
+  renderAlert({
+    type: hasVaultedPaymentMethod ? "info" : "warning",
+    message: hasVaultedPaymentMethod
+      ? `Customer has vaulted payment methods: ${paymentSources.join(", ")}`
+      : "No vaulted payment methods found for this customer",
   });
 }
 
-async function getBrowserSafeClientToken({ targetCustomerId, vaultId } = {}) {
+async function getBrowserSafeClientToken({ targetCustomerId } = {}) {
   const queryParams = new URLSearchParams();
   if (targetCustomerId) {
     queryParams.append("targetCustomerId", targetCustomerId);
-  }
-  if (vaultId) {
-    queryParams.append("vaultId", vaultId);
   }
 
   const response = await fetch(
@@ -144,12 +200,7 @@ async function getBrowserSafeClientToken({ targetCustomerId, vaultId } = {}) {
   return accessToken;
 }
 
-async function createOrder({ vaultId } = {}) {
-  const body = {};
-  if (vaultId) {
-    body.vaultId = vaultId;
-  }
-
+async function createOrder() {
   const response = await fetch(
     "/paypal-api/checkout/orders/create-order-for-paypal-saved-payment-methods",
     {
@@ -157,7 +208,7 @@ async function createOrder({ vaultId } = {}) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({}),
     },
   );
   const data = await response.json();
@@ -183,32 +234,16 @@ async function onSubmitOrder() {
   submitButton.disabled = true;
 
   try {
-    if (!approvedOrderId && !vaultConfig.vaultId) {
+    if (!approvedOrderId) {
       renderAlert({
         type: "warning",
         message:
-          "No order to submit — set a vault ID, or click the saved payment method to approve an order first.",
+          "No order to submit — click the saved payment method to approve an order first.",
       });
       return;
     }
 
-    let orderId = approvedOrderId;
-    let captureData = null;
-
-    if (!orderId) {
-      // Creating an order with a vault ID charges the saved payment
-      // method in the same call, so the order can come back COMPLETED
-      // with nothing left to capture.
-      const createResult = await createOrder({ vaultId: vaultConfig.vaultId });
-      orderId = createResult.orderId;
-      if (createResult.status === "COMPLETED") {
-        captureData = createResult.responseBody;
-      }
-    }
-
-    if (!captureData) {
-      captureData = await captureOrder({ orderId });
-    }
+    const captureData = await captureOrder({ orderId: approvedOrderId });
 
     approvedOrderId = null;
     console.log("Capture result", captureData);

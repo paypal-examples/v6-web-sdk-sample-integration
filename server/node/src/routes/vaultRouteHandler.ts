@@ -94,13 +94,12 @@ export async function createPaymentTokenRouteHandler(
     // PayPal recommends storing this value in your database
     // and NOT returning it back to the browser.
     await savePaymentTokenToDatabase(result);
-    // NOTE: returning the paymentTokenId and customerId to the browser
-    // here is for local testing/development of the saved payment methods
-    // flow only. In production, keep these server-side.
+    // NOTE: only the customerId is returned to the browser, for local
+    // testing of the saved payment methods flow. The payment token id
+    // (vault ID) must stay server-side.
     response.status(statusCode).json({
       status: "SUCCESS",
       description: "Payment token saved to database for future transactions",
-      paymentTokenId: result.id,
       customerId: result.customer?.id,
     });
   } else {
@@ -109,6 +108,36 @@ export async function createPaymentTokenRouteHandler(
       description: "Failed to create payment token",
     });
   }
+}
+
+const VaultStatusQuerySchema = z.object({
+  customerId: z.string().min(1),
+});
+
+// Reports whether a customer has vaulted payment methods. Payment token
+// ids (vault IDs) and links are intentionally omitted from the response.
+export async function getVaultStatusRouteHandler(
+  request: Request,
+  response: Response,
+) {
+  const { customerId } = VaultStatusQuerySchema.parse(request.query);
+
+  const { result, statusCode } = await vaultController.listCustomerPaymentTokens(
+    { customerId },
+  );
+
+  const paymentTokens = result.paymentTokens ?? [];
+  const paymentSources = [
+    ...new Set(
+      paymentTokens.flatMap((token) => Object.keys(token.paymentSource ?? {})),
+    ),
+  ];
+
+  response.status(statusCode).json({
+    customerId,
+    hasVaultedPaymentMethod: paymentTokens.length > 0,
+    paymentSources,
+  });
 }
 
 async function savePaymentTokenToDatabase(

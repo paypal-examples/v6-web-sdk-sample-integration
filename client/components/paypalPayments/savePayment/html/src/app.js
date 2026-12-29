@@ -40,10 +40,12 @@ const paymentSessionOptions = {
       data.vaultSetupToken,
     );
     console.log("Create payment token response: ", createPaymentTokenResponse);
-    const { paymentTokenId, customerId } = createPaymentTokenResponse;
+    const { customerId } = createPaymentTokenResponse;
+    const savedPaymentMethodsUrl = `/client/components/paypalPayments/savedPaymentMethods/html/src/index.html?customerId=${encodeURIComponent(customerId)}`;
     renderAlert({
       type: "success",
-      message: `Vaulted! Use these for the saved payment methods flow — customerId: ${customerId} | paymentTokenId (vaultId): ${paymentTokenId}`,
+      message: `Vaulted! customerId: ${customerId} — `,
+      link: { href: savedPaymentMethodsUrl, text: "Try the saved payment methods demo" },
     });
   },
   onCancel(data) {
@@ -124,12 +126,18 @@ async function createPaymentTokenRequest(vaultSetupToken) {
   return data;
 }
 
-function renderAlert({ type, message }) {
+function renderAlert({ type, message, link }) {
   const alertComponentElement = document.querySelector("alert-component");
   if (!alertComponentElement) {
     return;
   }
 
   alertComponentElement.setAttribute("type", type);
-  alertComponentElement.innerText = message;
+  alertComponentElement.replaceChildren(document.createTextNode(message));
+  if (link) {
+    const anchor = document.createElement("a");
+    anchor.href = link.href;
+    anchor.textContent = link.text;
+    alertComponentElement.appendChild(anchor);
+  }
 }
