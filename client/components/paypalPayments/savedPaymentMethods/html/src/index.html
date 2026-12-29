@@ -5,14 +5,14 @@
     <title>PayPal Payments - Saved Payment Methods Flow - PayPal Web SDK</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      .buttons-container {
+      .paypal-saved-payment-methods-container {
         display: flex;
         flex-direction: row;
         align-items: center;
         flex-wrap: wrap;
         gap: 0.75rem;
       }
-      .buttons-container span {
+      .paypal-saved-payment-methods-container span {
         font-weight: bold;
       }
       #paypal-message {
@@ -21,8 +21,14 @@
            with the "PayPal" label above it */
         margin-left: calc(45px + 0.75rem);
       }
-      .buttons-container[hidden] {
+      .paypal-saved-payment-methods-container[hidden] {
         display: none;
+      }
+      /* While loading, keep the final height (but stay invisible) so the
+         content below does not jump when the component renders. */
+      .paypal-saved-payment-methods-container[data-loading] {
+        visibility: hidden;
+        min-height: 4rem;
       }
       alert-component {
         max-width: 50rem;
@@ -131,7 +137,7 @@
          button area until a customer ID is set, then all later status. -->
     <alert-component></alert-component>
 
-    <div class="buttons-container" hidden>
+    <div class="paypal-saved-payment-methods-container" hidden>
       <paypal-monogram class="paypal-white"></paypal-monogram>
       <span>PayPal</span>
       <paypal-saved-payment-methods

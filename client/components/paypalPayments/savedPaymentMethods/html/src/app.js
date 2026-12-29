@@ -43,7 +43,11 @@ async function initializeSdkForCustomer() {
     editSavedPaymentSession = undefined;
     // Hide the icon, text, saved payment method component and credit
     // messaging together; they are revealed together once ready.
-    document.querySelector(".buttons-container").setAttribute("hidden", "");
+    const savedPaymentMethodsContainer = document.querySelector(
+      ".paypal-saved-payment-methods-container",
+    );
+    savedPaymentMethodsContainer.removeAttribute("data-loading");
+    savedPaymentMethodsContainer.setAttribute("hidden", "");
     document.querySelector("#saved-payment-method").setAttribute("hidden", "");
 
     const targetCustomerId = document
@@ -59,6 +63,11 @@ async function initializeSdkForCustomer() {
     }
 
     activeCustomerId = targetCustomerId;
+
+    // Reserve the container's height (invisibly) while loading so the
+    // content below does not jump when everything renders.
+    savedPaymentMethodsContainer.removeAttribute("hidden");
+    savedPaymentMethodsContainer.setAttribute("data-loading", "");
 
     const clientToken = await getBrowserSafeClientTokenRequest({
       targetCustomerId,
@@ -96,6 +105,16 @@ async function initializeSdkForCustomer() {
       message: `Failed to configure the PayPal Web SDK: ${error.message}`,
     });
     console.error(error);
+  } finally {
+    // Loading did not finish (ineligible or error): drop the reserved
+    // space so the alert is shown in its place.
+    const savedPaymentMethodsContainer = document.querySelector(
+      ".paypal-saved-payment-methods-container",
+    );
+    if (savedPaymentMethodsContainer.hasAttribute("data-loading")) {
+      savedPaymentMethodsContainer.removeAttribute("data-loading");
+      savedPaymentMethodsContainer.setAttribute("hidden", "");
+    }
   }
 }
 
@@ -156,7 +175,9 @@ function configureSavedPaymentMethodsComponent(sdkInstance) {
   // messaging are ready. Until then (or on any failure) the alert is
   // shown in this spot instead.
   savedPaymentMethodComponent.removeAttribute("hidden");
-  document.querySelector(".buttons-container").removeAttribute("hidden");
+  document
+    .querySelector(".paypal-saved-payment-methods-container")
+    .removeAttribute("data-loading");
 
   // This function runs again each time the buyer sets a new customer ID,
   // but the click listener only needs to be attached once.
